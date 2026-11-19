@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown" />
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<meta name="description" content="Once we have a syntax tree, we can lay out the document. This article explains how semantic nodes produce render objects, and how paragraphs, block quotes, lists, and tables are...">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How Markline Works (3): Render Objects and Block Layout">
+<meta property="og:url" content="https://tsuijunxi.github.io/en/markline-principles/render-object/">
+<meta property="og:site_name" content="Lingyun&#39;s Blog">
+<meta property="og:description" content="Once we have a syntax tree, we can lay out the document. This article explains how semantic nodes produce render objects, and how paragraphs, block quotes, lists, and tables are...">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/03-build-layout.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/03-node-correspondence.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/03-quote-width.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/03-table-viewport.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/03-code-regions.png">
+<meta property="article:published_time" content="2026-11-10T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.709Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/03-build-layout.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/en/markline-principles/render-object/"},"headline":"How Markline Works (3): Render Objects and Block Layout","description":"Once we have a syntax tree, we can lay out the document. This article explains how semantic nodes produce render objects, and how paragraphs, block quotes, lists, and tables are...","image":["https://tsuijunxi.github.io/markline-principles/covers/03-render-object.png"],"datePublished":"2026-11-10T16:00:00.000Z","dateModified":"2026-11-10T16:00:00.000Z","inLanguage":"en","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/en/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"Lingyun's Blog","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: 'Author'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/en/markline-principles/render-object/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/render-object/"/>
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/render-object/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/render-object/"/>
+  
+
+
+
+
+
+  <title>How Markline Works (3): Render Objects and Block Layout | Lingyun's Blog</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="en">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/en/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Lingyun's Blog</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <a href="/markline-principles/render-object/">中文</a>
+  
+  <span class="separator">/</span>
+  
+    <span class="active">EN</span>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/en/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            Home
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/en/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            Tags
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/en/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            Categories
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/en/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            Archives
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/en/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            Apps
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/en/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            About
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/en/markline-principles/render-object/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/03-render-object.png">
+    <meta itemprop="dateModified" content="2026-11-10T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Lingyun's Blog">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">How Markline Works (3): Render Objects and Block Layout</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">Posted on</span>
+              
+              <time title="Post created" itemprop="dateCreated datePublished" datetime="2026-11-11T00:00:00+08:00">
+                2026-11-11
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">In</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/en/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Words count in article&#58;</span>
+                
+                <span title="Words count in article">
+                  2.5k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Reading time &asymp;</span>
+                
+                <span title="Reading time">
+                  9 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <a href="/markline-principles/render-object/">中文</a>
+          
+          
+            <span class="separator">/</span>
+            
+              <span class="active">English</span>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="background">Background</h2>
+<p>Once we have a syntax tree, we can lay out the document. This article
+explains how semantic nodes produce render objects, and how paragraphs,
+block quotes, lists, and tables are measured and positioned within a
+given width.</p>
+<p>We will start with a block quote containing a heading and a list:</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="quote">&gt; ## 阅读计划</span></span><br><span class="line"><span class="quote">&gt;</span></span><br><span class="line"><span class="quote">&gt; - 阅读 <span class="strong">**解析器**</span></span></span><br><span class="line"><span class="quote">&gt; - 检查布局结果</span></span><br></pre></td></tr></table></figure>
+
+<p>The heading means “Reading plan,” and the items mean “Read the
+parser” and “Check the layout result.” The syntax tree tells us that the
+heading and list belong to the quote, but not how tall that content will
+be. The quote rule and padding take up space, as does the list marker.
+The remaining width determines whether “阅读解析器” wraps. To calculate
+the height, each container first subtracts the width it uses before
+passing the remainder to its children. The children return their
+measured heights. The list inside this quote lets us follow that process
+through several levels.</p>
+<h2 id="render-objects">Render Objects</h2>
+<p>First, consider “阅读解析器” inside the quote. The parser has already
+stored the text and its bold formatting. We now need an object that can
+wrap the text within an available width and return the paragraph
+height.</p>
+<p>The build stage organizes semantics, inline content, and styles into
+a <code>SpecNode</code>, which then creates a
+<code>ParagraphRenderNode</code>. The latter uses these inputs to
+perform the actual measurement and positioning.</p>
+<p>Here is the part of the paragraph factory that creates the object and
+passes in the text:</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> std::<span class="built_in">make_unique</span>&lt;ParagraphRenderNode&gt;(inlineItems, haveParagraphSpace, <span class="built_in">renderMetadata</span>(overrides));</span><br></pre></td></tr></table></figure>
+
+<p>This line passes the inline input from the second article to the
+paragraph object, along with source mappings and interaction metadata.
+No specific width has been supplied yet, so the object exists, but
+character positions and paragraph height remain to be calculated.</p>
+<p>The same applies to the document: syntax nodes collect child
+SpecNodes, and <code>DocumentSpecNode</code> creates the layout
+root.</p>
+<p><img src="/markline-principles/assets/en/03-build-layout.png"
+alt="Building render objects and projecting their layout results" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>The quote contains a heading and a list, and the build layer
+assembles render objects in that relationship. Width passes down to the
+children, and heights return to their parents. Adding up the relative
+positions at each level gives the document coordinates used for drawing
+and hit testing.</p>
+<p>Each of the three layers handles a different part of this
+content:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Role in this example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SyntaxNode</td>
+<td>Records that both the heading and the list are inside the quote</td>
+</tr>
+<tr>
+<td>SpecNode</td>
+<td>Creates render objects for quotes, paragraphs, lists, and other
+elements, passing along content and attributes</td>
+</tr>
+<tr>
+<td>RenderNode</td>
+<td>Calculates dimensions under the display conditions and lays out the
+content</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>SpecNode exists mainly to keep assembly rules together: how bold adds
+a style, how headings set their level, and how tables organize rows and
+columns. Putting these rules directly into measurement and layout would
+spread Markdown semantic checks throughout the layout code. The extra
+layer creates more objects, but these temporary objects can be released
+once assembly is complete.</p>
+</blockquote>
+<h2 id="three-layers-of-nodes">Three Layers of Nodes</h2>
+<p>Consider a simple bold link:</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[<span class="string">**接入说明**</span>](<span class="link">/docs</span>)</span><br></pre></td></tr></table></figure>
+
+<p>These four Chinese characters mean “Integration instructions.” We can
+follow them through all three layers:</p>
+<ol type="1">
+<li>In the syntax tree, the link stores <code>/docs</code>, the bold
+node records the emphasis relationship, and the text leaf stores
+“接入说明”.</li>
+<li>During construction, <code>BoldSpecNode</code> adds a bold style to
+its contents. A group carrying interaction information preserves the
+link, while the paragraph object collects the text for line
+breaking.</li>
+<li>During layout, if the window fits only two characters, the text can
+wrap into “接入” and “说明”. Each line has its own position, and both
+retain their association with the <code>/docs</code> link.</li>
+</ol>
+<p><img src="/markline-principles/assets/en/03-node-correspondence.png"
+alt="Structural mapping across the three node layers" decoding="async" loading="lazy"></p>
+<p>The figure omits the document root and some groups. During
+conversion, a node in the syntax tree becomes a style on the objects
+inside it. A heading can likewise be implemented by setting a paragraph
+level; a table needs additional row and column organization. The layers
+need different numbers of objects, but each must preserve the text’s
+source mapping and interaction target.</p>
+<p>Because object counts may differ before and after conversion, source
+ranges, node identity, and interaction ownership each preserve part of
+the association:</p>
+<table>
+<thead>
+<tr>
+<th>Information</th>
+<th>Question it answers in this example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source range</td>
+<td>Which bytes in the original source produced “接入” and “说明”?</td>
+</tr>
+<tr>
+<td>Node identity</td>
+<td>How is the corresponding node identified during construction and
+reuse?</td>
+</tr>
+<tr>
+<td>Interaction ownership</td>
+<td>Which link target should activate when this text is clicked?</td>
+</tr>
+</tbody>
+</table>
+<p>Clicking “说明” on the second line lets hit testing find
+<code>/docs</code> directly from the fragment. Copying both lines
+retrieves “接入说明” in source order. The metadata and inline items in
+the code carry this information through the pipeline, so the original
+content remains identifiable after the structure changes.</p>
+<h2 id="layout-parameters">Layout Parameters</h2>
+<p>Return to the opening quote. The heading and list share the same body
+configuration, but the heading needs a larger font and the quote needs
+to subtract width. These changes pass down the parent–child chain. Font,
+font size, line height, and direction form the layout environment; size
+constraints specify the space available at each level.</p>
+<p>A quote can adjust text color, a heading scales the inherited font
+size, and a link uses the link color. Parents pass a copy of the
+environment, so enlarging a heading leaves subsequent ordinary
+paragraphs at their own size.</p>
+<p>Markdown settings such as quote rule width, table padding, and code
+backgrounds are captured as a read-only snapshot during
+construction.</p>
+<h2 id="measurement-and-layout">Measurement and Layout</h2>
+<p>The main build flow runs these steps in order:</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">root-&gt;<span class="built_in">measure</span>(measureContext);</span><br><span class="line">root-&gt;<span class="built_in">layout</span>(layoutContext);</span><br></pre></td></tr></table></figure>
+
+<p>Consider a body paragraph that initially occupies two lines, each 20
+units high. Ignoring extra spacing, its measured height is 40. If its
+parent places it at y=60, it covers <code>[60, 100)</code>. If a
+narrower width causes it to occupy three lines, measurement must first
+return 60 so that the parent can position the next block correctly.</p>
+<p>A paragraph therefore needs to finish line breaking while calculating
+its height. An ordinary vertical container continues measuring its other
+children, takes the required width, and adds up their heights.</p>
+<p><code>ParagraphRenderNode::measure()</code> passes the inline items,
+font, and available width to the paragraph runtime and receives line
+boxes and baselines. <code>layout()</code> then uses that result to
+position the paragraph.</p>
+<p>Images and application-specific attachments participate in the same
+measurement pass. They first provide their occupied dimensions, then
+take part in line breaking alongside the text. This lets text and
+controls follow the same layout rules from the start.</p>
+<h2 id="block-quotes">Block Quotes</h2>
+<p>Suppose a quote receives 320 layout units. With a rule width of 4,
+left padding of 8, and right padding of 0, its children actually
+have:</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">320 - 4 - 8 = 308</span><br></pre></td></tr></table></figure>
+
+<p><img src="/markline-principles/assets/en/03-quote-width.png"
+alt="Quote indentation and content width" decoding="async" loading="lazy"></p>
+<p>If the list marker inside measures 18 units wide and the list has 0
+additional padding, 290 remain for the body. That width passes on to the
+paragraph and determines how the bold text wraps.</p>
+<p>The marker aligns with the baseline of the first content block. List
+direction determines whether the marker sits on the left or right; its
+width requires measurement with the actual font.</p>
+<p>Once child heights return, the parent places the children in
+sequence. If three blocks have heights of 30, 48, and 24, their y
+positions are 0, 30, and 78, and the total height is 102, ignoring extra
+spacing. Positions are recorded relative to the parent. Snapshot
+generation adds ancestor offsets to convert them to document
+coordinates.</p>
+<p>Headings also need spacing before and after them. The current
+container adds space before a heading unless it is the first child,
+subtracting the trailing space already included by the preceding
+paragraph. This keeps the heading closer to the body text below it.</p>
+<h2 id="tables">Tables</h2>
+<p>Tables differ from vertical stacks. Cells in each column need a
+shared width, and cells in each row need a shared height.</p>
+<p>Markline first calculates column widths from measured cell widths and
+padding, with a minimum of 44 layout units per column. If three columns
+measure 80, 120, and 100, the total content width is 300.</p>
+<p><img src="/markline-principles/assets/en/03-table-viewport.png"
+alt="Table layout and the visible viewport" decoding="async" loading="lazy"></p>
+<p>If the viewport is 360 units wide, the remaining 60 are distributed
+equally among the three columns, producing widths of 100, 140, and 120.
+If the viewport is only 240 wide, the columns retain widths of 80, 120,
+and 100. The viewport initially shows part of the content, and the user
+scrolls horizontally to see the rest. This choice prioritizes a readable
+content width.</p>
+<p>Once column widths are fixed, the cell contents are positioned. Each
+row takes the maximum of its cells’ content heights plus top and bottom
+padding, then passes that shared row height to every cell so their
+bottom borders align.</p>
+<p>These rules prioritize content width and retain the existing
+paragraph measurements after column widths are determined.</p>
+<h2 id="code-blocks">Code Blocks</h2>
+<p>Code blocks preserve input line breaks by default. Long lines
+increase the content width, and narrow screens use horizontal scrolling.
+Instance styles can also enable soft wrapping, which increases the block
+height.</p>
+<p><img src="/markline-principles/assets/en/03-code-regions.png"
+alt="Layout regions of a code block" decoding="async" loading="lazy"></p>
+<p>Enabling line numbers requires a gutter. Nine lines and ten lines
+require different numbers of digits, so this space must be recalculated
+too. Line-number drawing items are marked separately and are excluded
+when copying code.</p>
+<p>By default, line numbers stay fixed at the left of the viewport while
+the body scrolls across its content width. The draw-plan builder
+generates the fixed-column plan from the same set of line-number
+commands, so the scrolling and fixed plans share y positions and
+baselines. The platform can draw the line numbers without laying them
+out again. The language label and copy button are optional. The header
+height is included in measurement, leaving space above the first code
+line. Copying retrieves the complete code body. The horizontal viewport
+and soft wrapping affect presentation only: the copied result remains
+complete and excludes line numbers.</p>
+<p>Both modes use paragraph layout for code lines, taking widths from
+the advances produced by shaping with the actual font. Horizontal mode
+retains the full line width; soft-wrapping mode breaks lines within the
+space left after subtracting the gutter and padding. Tabs use
+four-column tab stops, with column width based on the character width of
+the code font.</p>
+<h2 id="images">Images</h2>
+<p>A network image may arrive after the body text is displayed. Layout
+proceeds without waiting for the network, using declared dimensions,
+known intrinsic dimensions, or a default placeholder aspect ratio.</p>
+<p>For a document with a maximum width of 320:</p>
+<table>
+<thead>
+<tr>
+<th>Known information</th>
+<th>Layout dimensions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No dimension information</td>
+<td>16:9 placeholder, 320 × 180</td>
+</tr>
+<tr>
+<td>Image known to be 1200 × 800</td>
+<td>Approximately 320 × 213.3 after limiting its width</td>
+</tr>
+<tr>
+<td>Declared as 200 × 100</td>
+<td>Uses the declared dimensions</td>
+</tr>
+</tbody>
+</table>
+<p>When the real image arrives, its height may change from 180 to about
+213.3. If the next paragraph originally began at y=180, relayout moves
+its start to about y=213.3. Drawing, clicks, and selections all use the
+new position, so the visible body text and its interactive regions move
+together.</p>
+<p>The platform loads the image and reports its dimensions through a
+callback; the document builder then rebuilds the layout. The fifth
+article continues with how images are mounted.</p>
+<h2 id="nested-containers">Nested Containers</h2>
+<p>When an image appears inside a quote or list, indentation reduces the
+available width. Paragraph layout checks the image width again: an image
+wider than its container is scaled down proportionally, while a smaller
+image that already fits keeps its original size.</p>
+<p>Tables continue to allocate columns according to content width, so a
+large image can still make the whole table scroll horizontally. The
+image width limit constrains the image itself; whether the entire table
+fits on screen also depends on the other columns and cell padding.</p>
+<p>Three kinds of dimensions are involved: declared dimensions express
+the author’s intent, intrinsic dimensions describe the resource itself,
+and available container dimensions constrain this particular layout.
+Given initial placeholder dimensions <code>w &gt; 0</code> and
+<code>h &gt; 0</code>, and available width <code>W &gt; 0</code>, the
+display dimensions follow this relationship:</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">s = min(1, W / w)</span><br><span class="line">displayWidth = w × s</span><br><span class="line">displayHeight = h × s</span><br></pre></td></tr></table></figure>
+
+<p>The image placeholder, paragraph height, native control region, and
+hit-test geometry all use the new dimensions, and the following body
+text moves accordingly. Layout records the dimensions in a C++
+<code>View</code> wrapper. The platform reads them when mounting on the
+main thread, and <code>ImageView</code> displays the resource within
+that region.</p>
+<h2 id="layout-reuse">Layout Reuse</h2>
+<p>Return to the link <code>[**接入说明**](/docs)</code>. Even with
+identical text, changes to the address, style, or width affect the next
+build:</p>
+<table>
+<thead>
+<tr>
+<th>What changed?</th>
+<th>What needs reconsideration?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Address changes from <code>/docs</code> to <code>/guide</code></td>
+<td>Text dimensions may stay the same, but the link target and related
+interaction information must update</td>
+</tr>
+<tr>
+<td>Link changes from blue to green, with everything else unchanged</td>
+<td>Glyph positions usually stay the same; drawing attributes need
+updating</td>
+</tr>
+<tr>
+<td>Font size changes from 16 to 20</td>
+<td>Glyph metrics, line breaks, and paragraph height may all change,
+potentially moving later blocks</td>
+</tr>
+<tr>
+<td>Window narrows from 320 to 240</td>
+<td>Lines must break at the new width, updating text positions and
+document height</td>
+</tr>
+<tr>
+<td>Image changes from placeholder to actual dimensions</td>
+<td>If display dimensions change, the image and subsequent content need
+updated positions and hit regions; if dimensions stay the same, only the
+image pixels need updating</td>
+</tr>
+</tbody>
+</table>
+<p>These changes affect different layers. Configuration changes still
+require a new build or relayout request. An ordinary build follows its
+full process; a streaming build attempts reuse based on the baseline and
+current conditions.</p>
+<p>When the user changes the reading font from 16 to 20 points, the view
+rebuilds the document in the background with the new parameters, then
+applies the result on the main thread. If the user subsequently selects
+24 points, a late-arriving 20-point result is discarded. A failed build
+leaves the old document displayed. A successful layout replacement also
+clears the existing selection, because text lines and coordinates have
+changed.</p>
+<p>Each layer has its own reuse criteria. The current builder compares
+layout conditions and drawing conditions separately. A color-only change
+prevents direct cloning of the old RenderNode structure; new objects
+generate the current drawing information instead. Paragraph results with
+matching conditions may still come from the cache. Changes to geometric
+inputs such as font size or width require paragraph results calculated
+for the new conditions.</p>
+<p>Reuse also depends on adjacent content. Suppose the previous version
+displays only paragraph A. As the last paragraph, A has no trailing
+paragraph spacing. The next version adds paragraph B after it. A’s text,
+font, and width remain the same, but it now needs space between the two
+paragraphs. Cached shaping results may still be reused, but A’s block
+height and the positions of later blocks must be recalculated. Reusing
+an entire render object also requires checking whether it is still the
+last paragraph.</p>
+<h2 id="summary">Summary</h2>
+<p><code>SpecNode</code> assembles the layout inputs, and
+<code>RenderNode</code> measures and positions the content: parents
+provide available space, children return dimensions, and subsequent
+content is positioned accordingly. Images and native attachments follow
+the same sizing contract so they can flow with the body text. Reusing
+layout requires checking width, style, and neighboring structure.
+Identical text can still have different block heights and positions.</p>
+<p>With block relationships established, the next article looks inside a
+paragraph to see how a line’s width and height are calculated.</p>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>If this article helped you, your support encourages me to keep writing.</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>Donate</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" WeChat Pay"/>
+        <p>WeChat Pay</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" Alipay"/>
+        <p>Alipay</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/render-object/">How Markline Works (3): Render Objects and Block Layout</a></span></p>
+  <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
+  <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-11 00:00</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/render-object/" title="How Markline Works (3): Render Objects and Block Layout">https://tsuijunxi.github.io/en/markline-principles/render-object/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/render-object/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">License:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">Attribution-NonCommercial-NoDerivatives 4.0 International</a> Please keep the original link and author when sharing.</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/en/tags/C++/" rel="tag"># C++</a>
+          
+            <a href="/en/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/en/tags/Markdown/" rel="tag"># Markdown</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/en/markline-principles/semantic-tree/" rel="next" title="How Markline Works (2): Syntax Tree">
+                <i class="fa fa-chevron-left"></i> How Markline Works (2): Syntax Tree
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+              <a href="/en/markline-principles/text-layout/" rel="prev" title="How Markline Works (4): Cross-Platform Text Layout">
+                How Markline Works (4): Cross-Platform Text Layout <i class="fa fa-chevron-right"></i>
+              </a>
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            Table of Contents
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            Overview
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/en/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">posts</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/en/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">categories</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/en/tags/">
+                  <span class="site-state-item-count">32</span>
+                  <span class="site-state-item-name">tags</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/en/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/en/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#render-objects"><span class="nav-number">2.</span> <span class="nav-text">Render Objects</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#three-layers-of-nodes"><span class="nav-number">3.</span> <span class="nav-text">Three Layers of Nodes</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#layout-parameters"><span class="nav-number">4.</span> <span class="nav-text">Layout Parameters</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#measurement-and-layout"><span class="nav-number">5.</span> <span class="nav-text">Measurement and Layout</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#block-quotes"><span class="nav-number">6.</span> <span class="nav-text">Block Quotes</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#tables"><span class="nav-number">7.</span> <span class="nav-text">Tables</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#code-blocks"><span class="nav-number">8.</span> <span class="nav-text">Code Blocks</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#images"><span class="nav-number">9.</span> <span class="nav-text">Images</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#nested-containers"><span class="nav-number">10.</span> <span class="nav-text">Nested Containers</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#layout-reuse"><span class="nav-number">11.</span> <span class="nav-text">Layout Reuse</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">12.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">Powered by <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a></div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">Theme &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

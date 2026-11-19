@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown" />
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<meta name="description" content="The earlier articles started with a complete document. Streaming input arrives in batches, and later text can change the syntax and layout of content already received. Here we f...">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How Markline Works (7): Streaming Rendering">
+<meta property="og:url" content="https://tsuijunxi.github.io/en/markline-principles/streaming/">
+<meta property="og:site_name" content="Lingyun&#39;s Blog">
+<meta property="og:description" content="The earlier articles started with a complete document. Streaming input arrives in batches, and later text can change the syntax and layout of content already received. Here we f...">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-mutable-tail.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-stream-flow.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-baseline-ownership.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-pending-timeline.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-playback.png">
+<meta property="article:published_time" content="2026-11-18T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.786Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-mutable-tail.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/en/markline-principles/streaming/"},"headline":"How Markline Works (7): Streaming Rendering","description":"The earlier articles started with a complete document. Streaming input arrives in batches, and later text can change the syntax and layout of content already received. Here we f...","image":["https://tsuijunxi.github.io/markline-principles/covers/07-streaming.png"],"datePublished":"2026-11-18T16:00:00.000Z","dateModified":"2026-11-18T16:00:00.000Z","inLanguage":"en","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/en/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"Lingyun's Blog","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: 'Author'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/en/markline-principles/streaming/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/streaming/"/>
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/streaming/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/streaming/"/>
+  
+
+
+
+
+
+  <title>How Markline Works (7): Streaming Rendering | Lingyun's Blog</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="en">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/en/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Lingyun's Blog</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <a href="/markline-principles/streaming/">中文</a>
+  
+  <span class="separator">/</span>
+  
+    <span class="active">EN</span>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/en/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            Home
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/en/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            Tags
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/en/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            Categories
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/en/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            Archives
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/en/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            Apps
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/en/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            About
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/en/markline-principles/streaming/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/07-streaming.png">
+    <meta itemprop="dateModified" content="2026-11-18T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Lingyun's Blog">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">How Markline Works (7): Streaming Rendering</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">Posted on</span>
+              
+              <time title="Post created" itemprop="dateCreated datePublished" datetime="2026-11-19T00:00:00+08:00">
+                2026-11-19
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">In</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/en/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Words count in article&#58;</span>
+                
+                <span title="Words count in article">
+                  2.8k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Reading time &asymp;</span>
+                
+                <span title="Reading time">
+                  10 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <a href="/markline-principles/streaming/">中文</a>
+          
+          
+            <span class="separator">/</span>
+            
+              <span class="active">English</span>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="background">Background</h2>
+<p>The earlier articles started with a complete document. Streaming
+input arrives in batches, and later text can change the syntax and
+layout of content already received. Here we follow one message as
+Markline reparses its tail, reuses earlier results, publishes new
+versions, and reveals the laid-out content over time.</p>
+<p>Each batch received from the network is a <strong>chunk</strong>. A
+chunk can end in the middle of a Markdown construct.</p>
+<h2 id="incremental-parsing">Incremental Parsing</h2>
+<p>Suppose the content received so far is:</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="section"># 日志</span></span><br><span class="line"></span><br><span class="line">已经完成的说明。</span><br><span class="line"></span><br><span class="line">正在生成</span><br></pre></td></tr></table></figure>
+
+<p>When “的结论。” arrives, it needs to be parsed together with
+“正在生成”. Together they mean “the conclusion being generated.” They
+belong to the same paragraph, and previously unclosed styles, links, or
+code fences may also affect how new content is parsed.</p>
+<p><code>StreamRenderSession</code> retains the complete accumulated
+text and uses the previous version’s block boundaries to find a
+<strong>stable prefix</strong> and a <strong>mutable tail</strong>. A
+block can be a paragraph, a list, or a code block. The session treats
+the previous version’s last top-level block as the tail and reparses
+from the line where that block starts in the source.</p>
+<p><img src="/markline-principles/assets/en/07-mutable-tail.png"
+alt="Parsing the stable prefix and mutable tail" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>In the example, the heading and “已经完成的说明。” (“the completed
+explanation”) form a <strong>candidate prefix</strong>. This pass sends
+“正在生成的结论。” to MD4C, including both the existing final paragraph
+and the added text. After a blank line and a new paragraph arrive, the
+former tail block can enter the <strong>stable prefix</strong> only
+after further checks.</p>
+<p>MD4C still parses the supplied text from its beginning on every call.
+Markline handles tail selection and prefix reuse.</p>
+<p>New tail content can also change earlier text. Reference definitions
+are one example. Suppose the initial input is:</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">详细步骤见 [<span class="string">接入说明</span>][<span class="symbol">guide</span>]。</span><br><span class="line"></span><br><span class="line">下面继续介绍配置方式。</span><br></pre></td></tr></table></figure>
+
+<p>With no <code>guide</code> definition yet, parsing this alone treats
+the reference as plain text. A later chunk starts with
+<code>\n\n</code>, separating the following definition from the
+preceding paragraph:</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[<span class="symbol">guide</span>]: <span class="link">/docs</span></span><br></pre></td></tr></table></figure>
+
+<p>After reparsing, the earlier “接入说明” (“integration instructions”)
+becomes a link to <code>/docs</code>. Although the definition was
+appended at the end, it changes earlier styling, click targets, and
+possibly line breaks. Markline falls back to full parsing for
+cross-block effects like this. The presentation layer is more
+conservative with reference-style links and images, waiting until
+<code>finish()</code> to display them.</p>
+<p><strong>Prefix reuse also checks node identity, source ranges,
+structure, attributes, and source digests.</strong> The session also
+falls back to a full parse after input replacement, when the prefix is
+too short to reuse, or when structure or source checks fail.</p>
+<p>Parsing determines how the new definition changes earlier text.
+Presentation decides when that text can appear on screen. The parser may
+already recognize a link while the streaming session still waits to
+display it.</p>
+<h2 id="when-content-is-displayed">When Content Is Displayed</h2>
+<p>Consider an incomplete bold marker: the first batch is
+<code>**Render</code>, and the next completes it with
+<code>Tree**</code>. Displaying each batch’s parse result directly would
+first show asterisks and text, then change them into bold text. Tables
+have a similar issue: the header row arrives before the separator, and
+content that initially looked like a paragraph suddenly becomes a
+table.</p>
+<p>For each update, Markline reparses the changed content, publishes the
+confirmed portion, then controls how it appears on screen.</p>
+<p>The bold marker is closed after <code>Tree**</code> arrives, but its
+paragraph can still change. A following <code>---</code> line can turn
+it into a heading, and a table separator can also change the type of the
+preceding line. The current strategy therefore waits for a block
+boundary as well:</p>
+<table>
+<thead>
+<tr>
+<th>Content received in sequence</th>
+<th>Display change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>**Render</code></td>
+<td>The final paragraph is still growing; display is deferred</td>
+</tr>
+<tr>
+<td><code>Tree**</code></td>
+<td>Bold is closed; keep waiting for the paragraph boundary</td>
+</tr>
+<tr>
+<td><code>\n\n</code></td>
+<td>The blank line confirms the paragraph has ended; publish bold
+RenderTree</td>
+</tr>
+<tr>
+<td>Input ends at step two and <code>finish()</code> is called</td>
+<td>Publish the final result from the complete source</td>
+</tr>
+</tbody>
+</table>
+<p>Confirmation timing differs by structure. Ordinary paragraphs and
+list-item bodies generally wait for a blank line or a following
+structure. <code># 标题</code> can be confirmed once its line ends.
+Tables first wait for a complete header and separator line, then advance
+by complete source lines. Fenced code enters a code container once the
+opening line is complete, and its body advances by complete code lines.
+At the end of input, MD4C interprets any remaining unclosed markers.</p>
+<p>The display range is always a continuous prefix. Suppose the first
+two paragraphs are confirmed and the third contains an unresolved
+reference. Even if the fourth paragraph has arrived, only the first two
+are displayed. The remaining source is retained and enters layout after
+confirmation. Selection, search, and accessibility use this same visible
+content.</p>
+<p>Relayout after a width change retains the syntax-confirmed display
+boundary. The unresolved tail keeps waiting for more input or
+<code>finish()</code>.</p>
+<p>This strategy reduces jumps caused by repeated syntax changes, at the
+cost of a longer delay before content first appears. A long paragraph
+without a block boundary may remain hidden until <code>finish()</code>.
+Progressive playback likewise receives only results that have passed the
+display checks.</p>
+<p>These are two separate waits. Before layout, the session retains
+source whose syntax is still unresolved. After layout, the playback
+container may hold a document that is ready to display but has not yet
+been revealed. Playback speed controls only the second wait; syntax
+confirmation depends on new input or <code>finish()</code>.</p>
+<h2 id="reusing-results">Reusing Results</h2>
+<p>After the display range is confirmed, building follows the process
+described in earlier articles. Reuse mainly occurs at three levels:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Work that can be retained</th>
+<th>Work still needed in the next pass</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SyntaxNode syntax tree</td>
+<td>Structure of stable earlier content</td>
+<td>Rebuild the tail and validate the combined result</td>
+</tr>
+<tr>
+<td>RenderNode</td>
+<td>Eligible layout subtrees</td>
+<td>Clone structure for the new document and establish positions and
+spacing</td>
+</tr>
+<tr>
+<td>Paragraph layout</td>
+<td>Glyphs, line breaks, and line boxes under identical conditions</td>
+<td>Check content, fonts, styles, and width</td>
+</tr>
+</tbody>
+</table>
+<p>For example, adding a paragraph after the final paragraph can change
+paragraph spacing even though the former final paragraph’s text is
+unchanged. Subtrees containing native views are conservatively rebuilt.
+Color-only changes may reuse glyphs and line breaks while updating
+drawing information for the new style. Font-size or width changes
+trigger layout under the new conditions.</p>
+<p><img src="/markline-principles/assets/en/07-stream-flow.png"
+alt="Building and publishing streaming documents" decoding="async" loading="lazy"></p>
+<p>The build produces a matching <code>RenderSnapshot</code> and
+<code>RenderPlan</code>. The view receives a complete document; viewport
+culling and dirty-region drawing, described in article 5, limit the
+redraw work. The heading outline, collapsed preview, and interaction
+positions also update with the accepted document.</p>
+<p>For example, if a heading grows from “安装” (“installation”) to
+“安装步骤” (“installation steps”), the new outline uses the new heading
+and its anchor. When the viewport narrows, a three-line collapsed
+preview can also end at a different position. Reuse preserves eligible
+build results from earlier content, while the outline and preview remain
+based on the currently accepted document.</p>
+<p>Another kind of update can avoid an entire layout pass. In the
+earlier example, while “正在生成” is waiting for a blank line, receiving
+“的结论” lengthens the source without changing the visible prefix. If
+font, style, and resource conditions are also compatible, the new
+document can share the original read-only tree and render plan. Once the
+final paragraph is confirmed, a new layout includes it.</p>
+<h2 id="request-coalescing">Request Coalescing</h2>
+<p>Suppose text arrives every 20 milliseconds, but a build takes 50
+milliseconds. At those rates, queuing every update would create a
+backlog. Both platforms retain only the latest waiting build request and
+briefly coalesce requests based on the previous build’s duration. While
+the background task is processing an accumulated 100 characters, the
+waiting slot might receive requests for 150 and then 200 characters.
+Only the 200-character request remains, already containing all text
+received earlier.</p>
+<h2 id="publishing-document-versions">Publishing Document Versions</h2>
+<p>An in-flight parse can finish, but its result must pass version
+checks before publication. Each input update increments a version number
+called a <code>revision</code>. Consider the following state; the text
+illustrates version ordering and is still subject to the
+syntax-confirmation rules above:</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Version 9:  你好          ← displayed</span><br><span class="line">Version 10: 你好，欢迎    ← building</span><br></pre></td></tr></table></figure>
+
+<p>Version 9 (“hello”) is displayed, while version 10 (“hello, welcome”)
+is being built. If version 11 arrives now, appending and replacing have
+different meanings:</p>
+<table>
+<thead>
+<tr>
+<th>Input operation</th>
+<th>Accumulated text in version 11</th>
+<th>When version 10 completes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>append("使用 Markline")</code></td>
+<td>你好，欢迎使用 Markline (“Hello, welcome to Markline”)</td>
+<td>Version 10 can be published first if 11 has not yet been
+published</td>
+</tr>
+<tr>
+<td><code>replace("连接失败，请重试")</code></td>
+<td>连接失败，请重试 (“Connection failed; please retry”)</td>
+<td>The old content is invalid; discard version 10</td>
+</tr>
+</tbody>
+</table>
+<p>After an append, version 10 is still a valid prefix of the response.
+It can display “你好，欢迎” before further updates. Invalidating
+in-flight results on every chunk could instead keep the screen from
+updating during continuous input. Replacement and cancellation
+invalidate the relevant old versions. Once 11 has been published, a
+late-arriving 10 is also discarded. Version checks run again when the
+result reaches the main thread and when the view applies it.</p>
+<h2 id="reuse-baseline">Reuse Baseline</h2>
+<p>After a document passes publication checks, the engine keeps a
+<strong>reuse baseline</strong> for the next build. The published
+document supports drawing and queries; the baseline lets the builder
+compare new input with earlier results and find reusable blocks.</p>
+<p><img src="/markline-principles/assets/en/07-baseline-ownership.png"
+alt="Document publication and reuse baseline" decoding="async" loading="lazy"></p>
+<p>The baseline’s syntax tree, layout tree, and display boundary come
+from the same input version, with updates coordinated by the build
+context. The syntax tree can contain all accumulated content, while the
+layout tree covers only the confirmed prefix. The corresponding baseline
+is saved after the new document passes publication checks. A rejected
+version cannot become the next baseline. If copying the baseline fails,
+the next build may lose an opportunity for reuse; the accepted document
+can still stay on screen.</p>
+<p>For example, version 11’s syntax tree may already contain an
+unconfirmed final paragraph while its layout tree contains only the
+earlier body. This is still a matching set of results. Mixing version
+11’s syntax tree with version 10’s layout tree could misalign sources
+and positions in subsequent comparisons. The baseline stores an
+independent clone of the syntax tree and holds the matching layout root
+read-only.</p>
+<p>Ordinary builds run synchronously on the calling thread. Independent
+requests can be dispatched to multiple worker threads in parallel; a
+single streaming session serializes builds and baseline commits.</p>
+<p>A published version is delivered to the main-thread callback, where
+the view can apply it as its current document. Canceling a session when
+leaving the page invalidates old requests. Parsing already underway can
+finish, but its result is then discarded. Native controls still follow
+the division described in article 5: the build thread calculates
+dimensions, and the main thread creates and mounts views.</p>
+<h2 id="streaming-rendering">Streaming Rendering</h2>
+<p>Suppose a completed document contains 300 characters of confirmed
+text. An ordinary view displays them together when the document is
+applied. Markline’s optional <code>MarklinePlaybackView</code> container
+can progressively reveal regions within the same layout, with playback
+timing independent of chunk reception and building.</p>
+<h3 id="building-and-playback">Building and Playback</h3>
+<p>Suppose 300 characters have arrived, the latest completed build
+contains 200, and the screen is still revealing an earlier 100-character
+version. The playback container calls the document being displayed
+<code>current</code> and the latest document awaiting playback
+<code>pending</code>. The pending document has already been parsed and
+laid out.</p>
+<p>For example, V1 contains 100 characters and has revealed the first
+40. A completed 150-character document, V2, enters pending. Before V1
+finishes playback, V3 completes with 200 characters and replaces
+pending. After V1 finishes, playback switches to V3 and continues after
+the already displayed prefix.</p>
+<p><img src="/markline-principles/assets/en/07-pending-timeline.png"
+alt="Continuing from current to the latest pending version" decoding="async" loading="lazy"></p>
+<p>V3 includes characters 101 through 150, so that content is still
+played after V2 is skipped. The continuation position is found through
+source mapping, accommodating changes in glyph counts and line breaks
+between versions. The container retains at most one current and one
+pending document, while building and baseline updates continue as
+usual.</p>
+<p>These character counts are illustrative; playback advances through
+<strong>reveal units</strong>: content revealed together, such as shaped
+text groups, code lines, or table rows. Here, a reveal unit describes
+playback progress; a layout unit measures distance. Markdown markers
+occupy no display positions, and multiple characters can form one
+ligature. To continue in a new version, the container finds the source
+position reached by playback, then locates the corresponding playback
+boundary in the new document. It can therefore find where to continue
+even after the prefix wraps differently.</p>
+<h3 id="progressive-reveal">Progressive Reveal</h3>
+<p>The document already establishes positions for text, line boxes, and
+attachments. The container organizes them into a playback index,
+recording the regions each step reveals and the height needed at that
+point. Clipping then controls the visible range.</p>
+<p><img src="/markline-principles/assets/en/07-playback.png"
+alt="Visible regions of the same layout at three playback times" decoding="async" loading="lazy"></p>
+<p>When a sentence wraps onto two lines, playback first reveals several
+text units on the first line, then the rest of that line. Display height
+increases only when playback reaches the second line. The host list
+updates its row height accordingly and decides whether to follow by
+scrolling.</p>
+<table>
+<thead>
+<tr>
+<th>Content</th>
+<th>Reveal granularity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Body text</td>
+<td>Advance by shaped text units, preserving combining characters and
+ligatures; reveal RTL in reading order</td>
+</tr>
+<tr>
+<td>Code</td>
+<td>Reveal by visual line, with line numbers and code shown
+together</td>
+</tr>
+<tr>
+<td>Tables</td>
+<td>Reveal complete rows, including all columns and any multiline
+cells</td>
+</tr>
+<tr>
+<td>Images and native attachments</td>
+<td>Reveal as whole units; may be grouped with neighboring text when
+they overlap vertically</td>
+</tr>
+</tbody>
+</table>
+<p>For example, if a cell in the second row of a three-column table
+wraps onto two lines, playback reveals the corresponding regions of all
+three columns together, showing the row’s full height. A control may be
+created before it is revealed; playback boundaries still determine when
+it becomes visible.</p>
+<h3 id="playback-control">Playback Control</h3>
+<p>iOS uses <code>CADisplayLink</code> and Android uses
+<code>Choreographer</code> to calculate how far playback should advance
+from the elapsed time. The view reveals more content when that progress
+reaches the next text-unit or whole-line boundary. These callbacks
+advance display, while parsing and layout still run in response to input
+updates. The playback clock stops when playback catches up, is paused,
+or leaves the screen. Timing restarts when playback resumes.</p>
+<p>Network completion and playback completion can occur at different
+times. After the host calls <code>finish()</code> and delivers the final
+result, the container may still be playing earlier content. Playback
+completes only when the entire final version has been revealed. Pausing
+stops only display progression; reception and building continue. “Show
+all” immediately displays the latest document already delivered.</p>
+<p>The demo’s outer scroll container follows height changes. When the
+user is at the bottom, the viewport moves smoothly toward the new
+bottom. Scrolling up pauses this following behavior.</p>
+<p>During playback, internal touch handling and the ordinary
+accessibility subtree are temporarily disabled. Only a static
+description of the revealed text is exposed. Interaction resumes after
+playback completes.</p>
+<p>When layout changes, the playback range is determined again from the
+new document. Currently, iOS can continue by source position after
+resource or appearance rebuilds, while a width change ends playback on
+the old layout. Android first reveals the latest waiting content before
+rebuilding, then accepts the new layout.</p>
+<h2 id="validation-and-performance-limits">Validation and Performance
+Limits</h2>
+<p>Streaming results have a direct comparison point: with identical
+input and parameters, the text, styling, drawing commands, and geometry
+produced by <code>finish()</code> should match a single build from the
+complete source. Intermediate versions are compared against the display
+prefix confirmed at that point.</p>
+<p>Tests also vary chunk boundaries to check incomplete markers, links,
+tables, and fences, along with version relationships after append,
+replace, cancel, and failure. A failed build leaves the previous
+document on screen. When incremental conditions are not met, parsing can
+fall back to a full pass and publish normally on success.</p>
+<p>Performance can be observed in three stages: how much source was
+parsed and which nodes were reused; which paragraphs were reshaped and
+rewrapped; and the time spent assembling snapshots, indexes, and render
+plans. After visible content changes, even if every earlier paragraph
+hits the cache, the subsequent assembly work may still grow with the
+document.</p>
+<h2 id="summary">Summary</h2>
+<p>In streaming input, later text can still change earlier parsing.
+Markline uses blocks to identify reusable earlier content and
+reprocesses the mutable tail, falling back to full parsing for
+cross-block effects. The presentation layer then waits for the necessary
+syntax boundaries before confirmed content enters layout.</p>
+<p>Each publication still delivers a complete document, updating text,
+positions, and interaction information together. Request coalescing
+keeps waiting builds from piling up, while version checks preserve
+update order across appends, replacements, and cancellation. Playback
+reveals content from an existing layout, independently of input and
+building. Reuse saves parsing and layout work, but syntax confirmation
+can delay the first display, and each new version still has snapshot
+assembly and resource costs. Once input ends, the streaming result
+should match the text, layout, and interaction of a single build from
+the complete source.</p>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>If this article helped you, your support encourages me to keep writing.</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>Donate</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" WeChat Pay"/>
+        <p>WeChat Pay</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" Alipay"/>
+        <p>Alipay</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/streaming/">How Markline Works (7): Streaming Rendering</a></span></p>
+  <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
+  <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-19 00:00</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/streaming/" title="How Markline Works (7): Streaming Rendering">https://tsuijunxi.github.io/en/markline-principles/streaming/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/streaming/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">License:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">Attribution-NonCommercial-NoDerivatives 4.0 International</a> Please keep the original link and author when sharing.</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/en/tags/C++/" rel="tag"># C++</a>
+          
+            <a href="/en/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/en/tags/Markdown/" rel="tag"># Markdown</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/en/markline-principles/interaction/" rel="next" title="How Markline Works (6): Hit Testing and Interaction">
+                <i class="fa fa-chevron-left"></i> How Markline Works (6): Hit Testing and Interaction
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            Table of Contents
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            Overview
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/en/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">posts</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/en/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">categories</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/en/tags/">
+                  <span class="site-state-item-count">32</span>
+                  <span class="site-state-item-name">tags</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/en/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/en/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#incremental-parsing"><span class="nav-number">2.</span> <span class="nav-text">Incremental Parsing</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#when-content-is-displayed"><span class="nav-number">3.</span> <span class="nav-text">When Content Is Displayed</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#reusing-results"><span class="nav-number">4.</span> <span class="nav-text">Reusing Results</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#request-coalescing"><span class="nav-number">5.</span> <span class="nav-text">Request Coalescing</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#publishing-document-versions"><span class="nav-number">6.</span> <span class="nav-text">Publishing Document Versions</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#reuse-baseline"><span class="nav-number">7.</span> <span class="nav-text">Reuse Baseline</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#streaming-rendering"><span class="nav-number">8.</span> <span class="nav-text">Streaming Rendering</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#building-and-playback"><span class="nav-number">8.1.</span> <span class="nav-text">Building and Playback</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#progressive-reveal"><span class="nav-number">8.2.</span> <span class="nav-text">Progressive Reveal</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#playback-control"><span class="nav-number">8.3.</span> <span class="nav-text">Playback Control</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#validation-and-performance-limits"><span class="nav-number">9.</span> <span class="nav-text">Validation and Performance
+Limits</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">10.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">Powered by <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a></div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">Theme &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

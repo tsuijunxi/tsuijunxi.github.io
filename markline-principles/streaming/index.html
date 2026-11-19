@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="zh-Hans">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown,渲染" />
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="description" content="前面的讨论主要围绕一份静态的完整文档。在流式场景中，文本分批到达，语法和布局也随之变化。本篇沿着一条消息的更新过程，介绍增量解析、结果复用、版本发布，以及排版完成后的渐进播放。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Markline 原理（七）：流式渲染">
+<meta property="og:url" content="https://tsuijunxi.github.io/markline-principles/streaming/">
+<meta property="og:site_name" content="凌云的博客">
+<meta property="og:description" content="前面的讨论主要围绕一份静态的完整文档。在流式场景中，文本分批到达，语法和布局也随之变化。本篇沿着一条消息的更新过程，介绍增量解析、结果复用、版本发布，以及排版完成后的渐进播放。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-mutable-tail.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-stream-flow.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-baseline-ownership.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-pending-timeline.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-playback.png">
+<meta property="article:published_time" content="2026-11-18T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.786Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta property="article:tag" content="渲染">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-mutable-tail.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/markline-principles/streaming/"},"headline":"Markline 原理（七）：流式渲染","description":"前面的讨论主要围绕一份静态的完整文档。在流式场景中，文本分批到达，语法和布局也随之变化。本篇沿着一条消息的更新过程，介绍增量解析、结果复用、版本发布，以及排版完成后的渐进播放。","image":["https://tsuijunxi.github.io/markline-principles/covers/07-streaming.png"],"datePublished":"2026-11-18T16:00:00.000Z","dateModified":"2026-11-18T16:00:00.000Z","inLanguage":"zh-Hans","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"凌云的博客","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: '博主'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/markline-principles/streaming/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/streaming/"/>
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/streaming/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/streaming/"/>
+  
+
+
+
+
+
+  <title>Markline 原理（七）：流式渲染 | 凌云的博客</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-Hans">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">凌云的博客</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <span class="active">中文</span>
+  
+  <span class="separator">/</span>
+  
+    <a href="/en/markline-principles/streaming/">EN</a>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            首页
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            标签
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            分类
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            归档
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            作品
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            关于
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/markline-principles/streaming/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/07-streaming.png">
+    <meta itemprop="dateModified" content="2026-11-18T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="凌云的博客">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">Markline 原理（七）：流式渲染</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+              <time title="创建于" itemprop="dateCreated datePublished" datetime="2026-11-19T00:00:00+08:00">
+                2026-11-19
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">分类于</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">字数统计&#58;</span>
+                
+                <span title="字数统计">
+                  4.2k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">阅读时长 &asymp;</span>
+                
+                <span title="阅读时长">
+                  15 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <span class="active">中文</span>
+          
+          
+            <span class="separator">/</span>
+            
+              <a href="/en/markline-principles/streaming/">English</a>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="背景">背景</h2>
+<p>前面的讨论主要围绕一份静态的完整文档。在流式场景中，文本分批到达，语法和布局也随之变化。本篇沿着一条消息的更新过程，介绍增量解析、结果复用、版本发布，以及排版完成后的渐进播放。</p>
+<p>网络每次送来的一段数据称为 chunk，它的边界与 Markdown
+的语法边界并不一致。</p>
+<h2 id="增量解析">增量解析</h2>
+<p>假设当前收到的内容是：</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="section"># 日志</span></span><br><span class="line"></span><br><span class="line">已经完成的说明。</span><br><span class="line"></span><br><span class="line">正在生成</span><br></pre></td></tr></table></figure>
+
+<p>后面追加“的结论。”时，需要把它与“正在生成”一起解析。它们属于同一个段落，前面未闭合的样式、链接或代码围栏也可能影响新内容的解析。</p>
+<p><code>StreamRenderSession</code>
+保存完整的累计文本，并按上一版的块边界寻找<strong>稳定前缀</strong>与<strong>可变尾部</strong>。块可以是一段正文、一个列表或一个代码块。当前做法是把上一版最后一个顶层块作为尾部，从它所在的源码行重新解析。</p>
+<p><img src="/markline-principles/assets/zh/07-mutable-tail.png"
+alt="稳定前缀与可变尾部解析" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>上例中，标题和“已经完成的说明。”属于<strong>候选前缀</strong>。这一轮送入
+MD4C
+的内容是“正在生成的结论。”，包含原有尾段和新增文字。后续出现空行与新段落后，旧尾块再经过检查，才有机会进入<strong>稳定前缀</strong>。</p>
+<p>MD4C 每次仍从头解析传入的文本，尾部选择和前缀复用由 Markline
+完成。</p>
+<p>尾部新增内容也可能改变前文，引用定义就是一个例子。先收到：</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">详细步骤见 [<span class="string">接入说明</span>][<span class="symbol">guide</span>]。</span><br><span class="line"></span><br><span class="line">下面继续介绍配置方式。</span><br></pre></td></tr></table></figure>
+
+<p>此时没有 <code>guide</code>
+定义，单独解析会把引用解释为普通文字。后来追加的 chunk 以
+<code>\n\n</code> 开头，将下面的定义与上一段分开：</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[<span class="symbol">guide</span>]: <span class="link">/docs</span></span><br></pre></td></tr></table></figure>
+
+<p>重新解析后，前面的“接入说明”成为指向 <code>/docs</code>
+的链接。定义追加在末尾，却改变了前面的样式、点击目标，甚至换行。Markline
+遇到这类跨块影响时，会回到全量解析；展示层对引用式链接和图片更保守，统一等待
+<code>finish()</code> 后显示。</p>
+<p><strong>复用前缀还会核对节点身份、源码范围、结构、属性和源码摘要</strong>。输入被替换、前缀不足，或结构与来源检查未通过时，也会走全量解析。</p>
+<p>这里同时涉及解析与显示。解析层要弄清新定义怎样改变前文，展示层决定什么时候把结果交给用户。即使一轮解析已经得到链接，流式会话仍可能按更保守的展示规则继续等待。两者各有判断条件。</p>
+<h2 id="展示时机">展示时机</h2>
+<p>先看一个尚未接收完整的粗体标记：第一批内容是
+<code>**Render</code>，下一批才补上
+<code>Tree**</code>。如果直接展示每一批的解析结果，屏幕上会先出现星号和文字，再变成粗体。表格也有类似情况：标题行先到，分隔线后到，原来像普通段落的内容忽然变成表格。</p>
+<p>因此，一次更新包含三件事：重新解释变化的内容，选出已经确认的部分并发布，再决定这些内容怎样出现在屏幕上。</p>
+<p>开头的粗体在收到 <code>Tree**</code>
+后已经闭合，但所属段落仍可能变化。下一行的 <code>---</code>
+可以把它变成标题，表格分隔行也会改变前一行的类型。因此，当前策略还要等待块边界：</p>
+<table>
+<thead>
+<tr>
+<th>依次收到的内容</th>
+<th>页面变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>**Render</code></td>
+<td>尾段仍在增长，暂缓显示</td>
+</tr>
+<tr>
+<td><code>Tree**</code></td>
+<td>粗体闭合，继续等待段落边界</td>
+</tr>
+<tr>
+<td><code>\n\n</code></td>
+<td>空行确认段落结束，发布粗体 RenderTree</td>
+</tr>
+<tr>
+<td>输入在第二步结束，调用 <code>finish()</code></td>
+<td>按完整原文发布最终结果</td>
+</tr>
+</tbody>
+</table>
+<p>不同结构的确认时机有所区别。普通段落和列表项正文通常等待空行或后续结构；<code># 标题</code>
+在所在行结束后可以确认。表格先等表头和分隔行完成，随后按完整源码行推进；围栏代码在开头行完成后进入代码容器，正文也按完整代码行推进。输入结束时，剩余的未闭合标记交给原解析器解释。</p>
+<p>展示范围始终是一段连续的前缀。假设前两段已经确认，第三段含有待定引用，即使第四段已收到，当前仍只显示前两段。其余源码继续保留，待确认后再进入排版。选择、搜索和无障碍也使用这份可见内容。</p>
+<p>宽度变化触发重排时，仍沿用语法确认的展示边界，待定尾部继续等待后续输入或
+<code>finish()</code>。</p>
+<p>这种策略减少了语法反复变化带来的跳动，也增加了首显延迟：一个迟迟没有块边界的长段落，可能等到
+<code>finish()</code>
+才出现。渐进播放接到的同样是通过展示判定的结果。</p>
+<p>这里的等待发生在排版之前，后面介绍的播放等待发生在文档已经构建之后。前者保留尚待解释的源码，后者保留一份已经可以显示的文档。播放速度调整的是后者，语法确认仍随输入和结束信号推进。</p>
+<h2 id="结果复用">结果复用</h2>
+<p>确认展示范围后，构建继续沿用前几篇介绍的流程。复用主要发生在三个层次：</p>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>可以保留的工作</th>
+<th>新一轮仍需处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SyntaxNode 语法树</td>
+<td>稳定前文的结构</td>
+<td>重建尾部，验证合成结果</td>
+</tr>
+<tr>
+<td>RenderNode</td>
+<td>满足条件的布局子树</td>
+<td>为新文档克隆结构，确定位置与间距</td>
+</tr>
+<tr>
+<td>段落排版</td>
+<td>相同条件下的字形、断行与行框</td>
+<td>核对内容、字体、样式和宽度</td>
+</tr>
+</tbody>
+</table>
+<p>例如，末段后面增加了新段落，原末段的文字虽然没变，段间距仍可能调整。带原生
+View
+的子树则保守重建。只改颜色时，字形与断行可能沿用，绘制信息随新样式更新；字号或宽度改变时，再按新条件排版。</p>
+<p><img src="/markline-principles/assets/zh/07-stream-flow.png"
+alt="流式文档的构建与发布" decoding="async" loading="lazy"></p>
+<p>这些结果最终组成配套的 RenderSnapshot 和
+RenderPlan。视图收到一份完整文档，局部重绘由第五篇的视窗和脏区机制处理。标题目录、折叠预览与交互位置也随接纳的文档更新。</p>
+<p>例如一个标题从“安装”增长为“安装步骤”，新目录就使用新标题及其锚点；视窗变窄后，同样三行的折叠预览也可能截在不同位置。前文复用的是满足条件的构建结果，目录和预览仍以当前接纳的文档为准。</p>
+<p>还有一种更新可以省下整轮布局。上例中的“正在生成”仍在等待空行时，再收到“的结论”，源码变长，可见前缀却没变。如果字体、样式和资源条件也相容，新文档可以共享原来的只读树与绘制计划。等尾段确认后，再生成包含它的新布局。</p>
+<h2 id="请求合并">请求合并</h2>
+<p>假设每隔 20 毫秒收到一段文本，完成一次构建却需要 50
+毫秒，逐个排队就会积压。这些数字仅用于说明。两端都只保留最新的等待构建请求，并根据上一轮耗时做短暂合并。后台正处理累计
+100 字时，等待区先后收到累计 150 字、200 字，就只留下 200
+字那份；其中已经包含此前收到的全部文本。</p>
+<h2 id="版本发布">版本发布</h2>
+<p>已经开始的解析可以继续，完成后再判断能否发布。每次输入更新都有递增的版本号，称为
+<code>revision</code>。假设当前状态如下，文字仅用于示意版本关系，实际显示仍受前面的语法等待规则约束：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">版本 9：你好          ← 已显示</span><br><span class="line">版本 10：你好，欢迎   ← 正在构建</span><br></pre></td></tr></table></figure>
+
+<p>此时再收到版本 11，追加和替换有不同的含义：</p>
+<table>
+<thead>
+<tr>
+<th>输入操作</th>
+<th>版本 11 的累计文本</th>
+<th>版本 10 完成后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>append("使用 Markline")</code></td>
+<td>你好，欢迎使用 Markline</td>
+<td>11 尚未发布时，可以先发布 10</td>
+</tr>
+<tr>
+<td><code>replace("连接失败，请重试")</code></td>
+<td>连接失败，请重试</td>
+<td>旧内容已作废，丢弃 10</td>
+</tr>
+</tbody>
+</table>
+<p>追加时，版本 10
+仍是这次输出的有效中间状态，可以先展示“你好，欢迎”，再继续更新。若每收到一个
+chunk
+都让在途结果失效，持续输入反而可能让画面迟迟没有更新。替换和取消则会让相应旧版本失效；版本
+11 已发布后，晚到的 10
+也会被丢弃。交付回主线程和视图应用时，还会再次检查版本。</p>
+<h2 id="复用基线">复用基线</h2>
+<p>发布后，引擎还会保存一份供下一轮比较的参考数据，称为<strong>复用基线</strong>。已发布文档供视图显示和查询，基线供后续构建寻找可沿用的块，两者各自持有需要的数据。</p>
+<p><img src="/markline-principles/assets/zh/07-baseline-ownership.png"
+alt="文档发布与复用基线" decoding="async" loading="lazy"></p>
+<p>基线中的语法树、布局树与展示边界来自同一版输入，由构建上下文协调更新。语法树可以保存全部累计内容，布局树只覆盖已确认的前缀。新文档通过发布检查后，再保存对应基线；被拒绝的版本也不会成为下一轮的基线。基线复制失败会影响下轮复用，已经接纳的文档仍可继续显示。</p>
+<p>例如第 11
+版语法树里已有一个尚未确认的尾段，布局树暂时只有前面的正文，这仍是一份配套结果。若把第
+11 版语法树与第 10
+版布局树混在一起，后续比较的来源和位置就可能错开。基线保存语法树的独立克隆，配套布局根按只读方式持有。</p>
+<p>普通构建同步运行在调用线程，独立请求可以分发到多个工作线程并行处理；同一流式会话则串行组织构建与基线提交。</p>
+<p>流式构建完成后回主线程交付。退出页面时取消会话，会使旧请求失效；已经开始的解析可以结束，结果随后被丢弃。原生控件仍遵循第五篇的分工：构建线程计算尺寸，主线程创建和挂载。</p>
+<h2 id="流式渲染">流式渲染</h2>
+<p>假设一次收到 300
+个字，普通视图在构建完成后会一起显示这些内容。Markline 的可选容器
+<code>MarklinePlaybackView</code>
+可以在同一份布局上逐步开放显示区域，播放节奏独立于 chunk
+的接收和构建。</p>
+<h3 id="构建与播放">构建与播放</h3>
+<p>同一条消息可能已经收到累计 300 字，最新构建完成的是 200
+字，屏幕却还在播放更早的 100 字版本。播放容器把正在展示的文档记为
+<code>current</code>，最新等待播放的文档记为
+<code>pending</code>。pending 已经解析、排版完成。</p>
+<p>例如，V1 包含累计 100 字，已经展示到第 40 字。这时 V2 的 150
+字文档构建完成，先进入 pending；V1 尚未播完，V3 的 200
+字文档又完成，pending 就改为 V3。V1 播完后切到
+V3，从已经展示的前缀之后继续。</p>
+<p><img src="/markline-principles/assets/zh/07-pending-timeline.png"
+alt="current 与最新 pending 的版本接续" decoding="async" loading="lazy"></p>
+<p>V3 包含第 101 到 150 字，跳过 V2
+后，这段内容仍会继续播放。接续位置通过源码映射查找，以适应两版之间字形数量和换行位置的变化。容器最多保留一份
+current 和一份 pending，构建和基线更新照常进行。</p>
+<p>这里用字数方便说明，实际进度来自排版单元。Markdown
+标记不占显示位置，多个字符也可能形成一个合字。版本接续先找到已经展示到的源码位置，再查新文档中对应的播放边界，因此前缀重新换行后仍能找到继续播放的位置。</p>
+<h3 id="渐进渲染">渐进渲染</h3>
+<p>文档已经确定了文字、行框和附件的位置。容器将它们整理成播放索引，记录每一步开放哪些区域、展示到这里需要多高，再用裁剪控制可见范围。</p>
+<p><img src="/markline-principles/assets/zh/07-playback.png"
+alt="同一份布局在三个播放时刻的可见区域" decoding="async" loading="lazy"></p>
+<p>一句正文排成两行时，先开放第一行的几个文字单元，随后开放同一行的其余部分；进入第二行后，展示高度才增加。宿主列表随这个高度更新行高，并决定是否跟随滚动。</p>
+<table>
+<thead>
+<tr>
+<th>内容</th>
+<th>展示粒度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正文</td>
+<td>按整形后的文字单元推进，保留组合字符和连字；RTL 按阅读顺序揭示</td>
+</tr>
+<tr>
+<td>代码</td>
+<td>按视觉行出现，行号与代码一起展示</td>
+</tr>
+<tr>
+<td>表格</td>
+<td>按完整表格行出现，各列及多行单元格同时开放</td>
+</tr>
+<tr>
+<td>图片和原生附件</td>
+<td>整体出现；与邻近文字纵向交叠时可能合为一组</td>
+</tr>
+</tbody>
+</table>
+<p>例如三列表格的第二行中，一个单元格折成两行，播放会一起开放三列对应区域，展示这一行的完整高度。控件可能在揭示前就已创建，可见时机仍由播放边界决定。</p>
+<h3 id="播放控制">播放控制</h3>
+<p>iOS 使用 <code>CADisplayLink</code>，Android 使用
+<code>Choreographer</code>，按实际经过时间累计播放额度，达到下一个文字或整行单元的边界时更新显示区域。回调推进展示，解析和排版仍按输入更新执行。追上最新结果、暂停或离屏时停表，恢复后重新计时。</p>
+<p>网络结束与播放结束也有先后。宿主调用 <code>finish()</code>
+并交付最终结果后，容器可能还在播放前面的内容；最终版本全部展示才算播放完成。暂停只停止展示推进，接收和构建继续；“显示全部”则立即展示已经交付的最新文档。</p>
+<p>Demo
+的外层滚动容器负责跟随高度。用户停在底部时，视窗平滑靠近新底部；向上翻看时暂停跟随。</p>
+<p>播放期间暂时屏蔽内部触摸和普通无障碍子树，只提供已展示文字的静态描述，完成后恢复交互。</p>
+<p>布局变化时，播放范围随新文档重新确定。当前 iOS
+的资源、外观重建可按源码位置接续，宽度变化结束旧布局上的播放；Android
+在重建前先显示最新待播放内容，再接纳新布局。</p>
+<h2 id="验证与性能边界">验证与性能边界</h2>
+<p>验证流式结果有一个直接的对照：相同输入与参数下，调用
+<code>finish()</code>
+得到的文字、样式、绘制命令和几何，应与从完整原文一次构建的结果一致。中间版本则按当时已确认的展示前缀比较。</p>
+<p>测试还会改变 chunk
+的切分位置，检查标记、链接、表格和围栏在未完成时的表现，以及追加、替换、取消和失败后的版本关系。构建失败时继续显示上一份文档；增量条件不成立时，则可回退全量解析，成功后照常发布。</p>
+<p>性能可以沿三个阶段观察：解析了多少源码、复用了哪些节点；哪些段落重新整形和断行；快照、索引与绘制计划的整理花了多久。可见内容变化后，即使前文的段落全部命中缓存，后面的组装工作仍可能随文档增长。</p>
+<h2 id="总结">总结</h2>
+<p>流式输入中，后来的文字仍可能改变前面的解析。Markline
+按块寻找可以复用的前文，重新处理变化的尾部；遇到跨块影响情况，回退到全量解析。展示层再等待必要的语法边界，让已经确认的内容进入排版。</p>
+<p>每次发布仍交付一份完整文档，文字、位置和交互信息一起更新。请求合并减少等待中的重复构建，版本检查处理追加、替换和取消的先后关系。平滑播放则在已经排好的布局上推进可见范围，输入与构建照常继续，画面按自己的节奏展开。这套做法减少了重复解析和排版，代价包括语法确认带来的首显等待，以及新版本的快照组装和资源占用。输入结束后，流式结果应与对完整原文一次构建得到的文字、布局和交互一致，这也是整个更新过程的终态。</p>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>坚持原创技术分享，您的支持将鼓励我继续创作！</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">本文标题:</span><span class="copyright-value"><a href="/markline-principles/streaming/">Markline 原理（七）：流式渲染</a></span></p>
+  <p><span class="copyright-label">文章作者:</span><span class="copyright-value"><a href="/" title="访问 lingyun 的个人博客">lingyun</a></span></p>
+  <p><span class="copyright-label">发布时间:</span><span class="copyright-value">2026年11月19日 - 00:11</span></p>
+  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月19日 - 00:11</span></p>
+  <p><span class="copyright-label">原始链接:</span><span class="copyright-value"><a href="/markline-principles/streaming/" title="Markline 原理（七）：流式渲染">https://tsuijunxi.github.io/markline-principles/streaming/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/markline-principles/streaming/" data-copy-success="复制成功" title="点击复制文章链接" aria-label="复制文章链接"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">许可协议:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">署名-非商业性使用-禁止演绎 4.0 国际</a> 转载请保留原文链接及作者。</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/tags/C/" rel="tag"># C++</a>
+          
+            <a href="/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/tags/Markdown/" rel="tag"># Markdown</a>
+          
+            <a href="/tags/%E6%B8%B2%E6%9F%93/" rel="tag"># 渲染</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/markline-principles/interaction/" rel="next" title="Markline 原理（六）：事件交互">
+                <i class="fa fa-chevron-left"></i> Markline 原理（六）：事件交互
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">日志</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">分类</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/tags/">
+                  <span class="site-state-item-count">38</span>
+                  <span class="site-state-item-name">标签</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%83%8C%E6%99%AF"><span class="nav-number">1.</span> <span class="nav-text">背景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%A2%9E%E9%87%8F%E8%A7%A3%E6%9E%90"><span class="nav-number">2.</span> <span class="nav-text">增量解析</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%B1%95%E7%A4%BA%E6%97%B6%E6%9C%BA"><span class="nav-number">3.</span> <span class="nav-text">展示时机</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%BB%93%E6%9E%9C%E5%A4%8D%E7%94%A8"><span class="nav-number">4.</span> <span class="nav-text">结果复用</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%AF%B7%E6%B1%82%E5%90%88%E5%B9%B6"><span class="nav-number">5.</span> <span class="nav-text">请求合并</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%89%88%E6%9C%AC%E5%8F%91%E5%B8%83"><span class="nav-number">6.</span> <span class="nav-text">版本发布</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%A4%8D%E7%94%A8%E5%9F%BA%E7%BA%BF"><span class="nav-number">7.</span> <span class="nav-text">复用基线</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%B5%81%E5%BC%8F%E6%B8%B2%E6%9F%93"><span class="nav-number">8.</span> <span class="nav-text">流式渲染</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%9E%84%E5%BB%BA%E4%B8%8E%E6%92%AD%E6%94%BE"><span class="nav-number">8.1.</span> <span class="nav-text">构建与播放</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%B8%90%E8%BF%9B%E6%B8%B2%E6%9F%93"><span class="nav-number">8.2.</span> <span class="nav-text">渐进渲染</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%92%AD%E6%94%BE%E6%8E%A7%E5%88%B6"><span class="nav-number">8.3.</span> <span class="nav-text">播放控制</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%AA%8C%E8%AF%81%E4%B8%8E%E6%80%A7%E8%83%BD%E8%BE%B9%E7%95%8C"><span class="nav-number">9.</span> <span class="nav-text">验证与性能边界</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">10.</span> <span class="nav-text">总结</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

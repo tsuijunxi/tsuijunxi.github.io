@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="zh-Hans">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown,渲染" />
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="description" content="随着 AI 对话和生成式应用的发展，Markdown 正从静态文档格式，变成一种持续生成、可交互的应用内容载体，渲染的任务因此不再只是把完整文本显示出来，还要满足一定的流式交互体验，流式过程中要求解析、排版、绘制和交互能够协调工作。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Markline 原理（一）：设计目标与整体架构">
+<meta property="og:url" content="https://tsuijunxi.github.io/markline-principles/architecture/">
+<meta property="og:site_name" content="凌云的博客">
+<meta property="og:description" content="随着 AI 对话和生成式应用的发展，Markdown 正从静态文档格式，变成一种持续生成、可交互的应用内容载体，渲染的任务因此不再只是把完整文本显示出来，还要满足一定的流式交互体验，流式过程中要求解析、排版、绘制和交互能够协调工作。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/markline-architecture.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/01-document-flow.png">
+<meta property="article:published_time" content="2026-11-07T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.672Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta property="article:tag" content="渲染">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/markline-architecture.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/markline-principles/architecture/"},"headline":"Markline 原理（一）：设计目标与整体架构","description":"随着 AI 对话和生成式应用的发展，Markdown 正从静态文档格式，变成一种持续生成、可交互的应用内容载体，渲染的任务因此不再只是把完整文本显示出来，还要满足一定的流式交互体验，流式过程中要求解析、排版、绘制和交互能够协调工作。","image":["https://tsuijunxi.github.io/markline-principles/covers/01-architecture.png"],"datePublished":"2026-11-07T16:00:00.000Z","dateModified":"2026-11-07T16:00:00.000Z","inLanguage":"zh-Hans","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"凌云的博客","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: '博主'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/markline-principles/architecture/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/architecture/"/>
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/architecture/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/architecture/"/>
+  
+
+
+
+
+
+  <title>Markline 原理（一）：设计目标与整体架构 | 凌云的博客</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-Hans">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">凌云的博客</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <span class="active">中文</span>
+  
+  <span class="separator">/</span>
+  
+    <a href="/en/markline-principles/architecture/">EN</a>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            首页
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            标签
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            分类
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            归档
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            作品
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            关于
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/markline-principles/architecture/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/01-architecture.png">
+    <meta itemprop="dateModified" content="2026-11-07T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="凌云的博客">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">Markline 原理（一）：设计目标与整体架构</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+              <time title="创建于" itemprop="dateCreated datePublished" datetime="2026-11-08T00:00:00+08:00">
+                2026-11-08
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">分类于</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">字数统计&#58;</span>
+                
+                <span title="字数统计">
+                  2.2k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">阅读时长 &asymp;</span>
+                
+                <span title="阅读时长">
+                  8 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <span class="active">中文</span>
+          
+          
+            <span class="separator">/</span>
+            
+              <a href="/en/markline-principles/architecture/">English</a>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="背景">背景</h2>
+<p>随着 AI 对话和生成式应用的发展，Markdown
+正从静态文档格式，变成一种持续生成、可交互的应用内容载体，渲染的任务因此不再只是把完整文本显示出来，还要满足一定的流式交互体验，流式过程中要求解析、排版、绘制和交互能够协调工作。</p>
+<p>市面上已经存在各种渲染方案：</p>
+<ul>
+<li>有些是 Web 方案，例如 <a
+href="https://github.com/remarkjs/react-markdown">react-markdown</a>，通过
+React 组件渲染网页内容；移动端若通过 WebView 接入，需要考虑 WebView
+初始化及原生桥接的开销；</li>
+<li>有些服务于单一平台或平台生态，例如 <a
+href="https://github.com/noties/Markwon">Markwon</a> 面向 Android，<a
+href="https://github.com/gonzalezreal/textual">Textual</a> 面向 Apple
+平台生态；</li>
+<li>有些深度依赖特定 UI 框架，例如 <a
+href="https://github.com/mikepenz/multiplatform-markdown-renderer">multiplatform-markdown-renderer</a>，使用
+Compose Multiplatform 构建界面，需要接入 Compose；</li>
+<li>有些跨平台方案尚未统一文本排版，例如：<a
+href="https://docs.swmansion.com/enriched-markdown/react-native/api-reference/enriched-markdown-text/">react-native-enriched-markdown</a>
+共享 MD4C 解析器，iOS 使用 TextKit，Android 使用 TextView；</li>
+</ul>
+<p>这些方案各有侧重，却没有一个能完整满足我的诉求。于是，我决定自己构建一个
+Markdown 渲染引擎，并将它命名为 Markline。</p>
+<p>Markline 的出发点，是把 Markdown
+的文档语义、排版、渲染、流式和交互沉淀为一个 C++
+共享引擎，让不同平台尽量共享一套规则，平台适配层负责字体、绘制、原生组件和系统交互。</p>
+<p>这条路优劣并存： 优势：可以获得跨平台、跨 UI
+框架的引擎复用能力，以及对流式解析、渲染的各种精细化控制。
+劣势：是一条艰难之路，C++
+引擎必须完全解决掉解析、排版、交互中的各种问题，例如解析、排版、流式、字体回退、复杂文字整形、坐标映射和资源生命周期，都需要在共享链路中处理好。</p>
+<h2 id="能力矩阵">能力矩阵</h2>
+<p>目前 Markline 的能力矩阵如表格所示：</p>
+<table>
+<thead>
+<tr>
+<th>方面</th>
+<th>范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>常用语法</td>
+<td>段落、标题、列表、引用、链接、图片、强调、代码、表格、删除线和任务列表</td>
+</tr>
+<tr>
+<td>文本排版</td>
+<td>字体回退、字形整形、双向文字、断行、基线与文字来源映射</td>
+</tr>
+<tr>
+<td>内容更新</td>
+<td>后台构建、流式复用、稳定展示、渐进播放及尺寸变化后的重排</td>
+</tr>
+<tr>
+<td>绘制与附件</td>
+<td>可见区域和脏区绘制、表格与代码横向滚动、图片加载状态和自定义原生控件</td>
+</tr>
+<tr>
+<td>阅读与交互</td>
+<td>链接与任务事件、选择复制、正文搜索、标题定位、折叠预览和无障碍</td>
+</tr>
+</tbody>
+</table>
+<p>需要注意的是：</p>
+<ul>
+<li>HTML 仅支持有限的部分标签；</li>
+<li>LaTeX 公式尚未支持，仍然在规划中；</li>
+<li>脚注和定义列表尚未形成完整的排版与交互支持，当前保留文字降级。</li>
+</ul>
+<h2 id="如何接入">如何接入？</h2>
+<p>以 iOS 为例，在 Podfile 中加入以下依赖并执行
+<code>pod install</code></p>
+<figure class="highlight ruby"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pod <span class="string">&quot;Markline&quot;</span>, <span class="symbol">:git</span> =&gt; <span class="string">&quot;https://github.com/tsuijunxi/Markline.git&quot;</span>, <span class="symbol">:branch</span> =&gt; <span class="string">&quot;main&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>准备参数、构建并展示：</p>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line">- (<span class="type">void</span>)renderMarkdown:(<span class="built_in">NSString</span> *)markdown &#123;</span><br><span class="line">    MarklineParam *param = [[MarklineParam alloc] init];</span><br><span class="line">    param.content = markdown;</span><br><span class="line">    param.maxWidth = <span class="built_in">CGRectGetWidth</span>(<span class="keyword">self</span>.view.bounds);</span><br><span class="line">    param.fontSize = <span class="number">16.0</span>;</span><br><span class="line"></span><br><span class="line">    <span class="built_in">dispatch_async</span>(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, <span class="number">0</span>), ^&#123;</span><br><span class="line">        MarklineDocument *document = [MarklineEngine buildDocumentWithParam:param];</span><br><span class="line">        <span class="keyword">if</span> (!document) &#123;</span><br><span class="line">            <span class="keyword">return</span>;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="built_in">dispatch_async</span>(dispatch_get_main_queue(), ^&#123;</span><br><span class="line">            MarklineView *view = [[MarklineView alloc] initWithDocument:document];</span><br><span class="line">            view.frame = <span class="built_in">CGRectMake</span>(<span class="number">0</span>, <span class="number">0</span>, document.width, document.height);</span><br><span class="line">            [<span class="keyword">self</span>.view addSubview:view];</span><br><span class="line">        &#125;);</span><br><span class="line">    &#125;);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>普通构建同步运行在调用线程，不会自行切换队列。返回时已经可以取得宽高，原生视图的创建和挂载再回主线程。实际页面还需要在结果返回时检查请求是否过期，避免列表复用或退出页面后绑定到错误的位置。两端都允许独立请求并行构建。同一流式上下文则要顺序处理，才能正确沿用上一轮基线；自定义组件在构建线程中计算尺寸，原生
+UI 的创建和更新留到主线程。</p>
+<h2 id="实现原理">实现原理</h2>
+<h3 id="整体架构">整体架构</h3>
+<p><img src="/markline-principles/assets/zh/markline-architecture.png"
+alt="Markline 分层架构与平台能力边界" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>从应用侧看，可以把它分成三个部分：</p>
+<ul>
+<li><strong>宿主应用</strong>：提供内容、宽度、样式和业务组件，安排构建任务，处理导航与业务状态；</li>
+<li><strong>C++
+引擎</strong>：解析语义，构建和排版节点，生成绘制与查询结果，协调流式更新；</li>
+<li><strong>平台适配</strong>：
+提供实际字体与绘制能力，挂载原生附件，接入手势、剪贴板和无障碍</li>
+</ul>
+<h3 id="构建时序">构建时序</h3>
+<p>一次普通构建的调用关系如下。</p>
+<blockquote>
+<p>图中省略了失败处理，参数和返回值按职责简写。</p>
+</blockquote>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line">sequenceDiagram</span><br><span class="line">    participant Client as Platform Client</span><br><span class="line">    participant Builder as RenderDocumentBuilder</span><br><span class="line">    participant Parser as MarkdownParser</span><br><span class="line">    participant SyntaxNode as SyntaxNode Tree</span><br><span class="line">    participant SpecNode as SpecNode Tree</span><br><span class="line">    participant Object as RenderNode</span><br><span class="line">    participant Layout as ParagraphLayoutRuntime</span><br><span class="line">    participant Tree as RenderTree</span><br><span class="line">    participant Plan as RenderPlan</span><br><span class="line">    participant RenderDocument as RenderDocument</span><br><span class="line"></span><br><span class="line">    Client-&gt;&gt;Builder: build(content, param)</span><br><span class="line">    Builder-&gt;&gt;Parser: parse(content)</span><br><span class="line">    Parser--&gt;&gt;Builder: semantic root</span><br><span class="line">    Builder-&gt;&gt;SyntaxNode: buildSpecNode()</span><br><span class="line">    SyntaxNode--&gt;&gt;Builder: element root</span><br><span class="line">    Builder-&gt;&gt;SpecNode: buildRenderNode()</span><br><span class="line">    SpecNode--&gt;&gt;Builder: render root</span><br><span class="line">    Builder-&gt;&gt;Object: measure(environment)</span><br><span class="line">    Object-&gt;&gt;Layout: execute(transaction request)</span><br><span class="line">    Layout--&gt;&gt;Object: paragraph result</span><br><span class="line">    Builder-&gt;&gt;Object: layout(origin)</span><br><span class="line">    Builder-&gt;&gt;Tree: build(render root)</span><br><span class="line">    Tree--&gt;&gt;Builder: tree + snapshot</span><br><span class="line">    Builder-&gt;&gt;Plan: project(tree)</span><br><span class="line">    Plan--&gt;&gt;Builder: immutable commands</span><br><span class="line">    Builder-&gt;&gt;RenderDocument: commit(tree containing snapshot, plan)</span><br><span class="line">    RenderDocument--&gt;&gt;Client: published document</span><br></pre></td></tr></table></figure>
+
+<p>这条构建链在调用线程同步完成，返回后已经可以取得文档尺寸。原生视图的创建和挂载再由主线程处理。</p>
+<h3 id="构建-pipeline">构建 Pipeline</h3>
+<h4 id="文档构建过程">文档构建过程</h4>
+<p>先看一条简单的 Markdown 字符串看文档的构建过程</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">请查看 [<span class="string">**接入说明**</span>](<span class="link">https://example.com/docs</span>)</span><br></pre></td></tr></table></figure>
+
+<p>经过 MD4C 解析器解析之后，<code>SyntaxNode</code>
+保存文字、粗体和链接之间的嵌套关系，以及它们在原文中的位置。此时还没有屏幕坐标，也不知道“接入说明”的排版效果。</p>
+<p>接着，<code>SpecNode</code>
+将语义整理成具体布局对象需要的输入，包括文字、样式、来源和交互归属，再创建
+<code>RenderNode</code>。这层转换让语法结构和布局结构可以各自选择合适的组织方式。例如粗体可以成为段落中的样式片段，无须独立占据一块布局空间。</p>
+<p><img src="/markline-principles/assets/zh/01-document-flow.png"
+alt="Markdown 文档的构建与渲染流程" decoding="async" loading="lazy"></p>
+<p>有了宽度，布局对象开始测量和放置。引用先扣除缩进，段落用剩余宽度排文字，父容器再根据子块高度安排后续内容。对文字来说，测量高度时就得完成字体选择、字形整形和换行。</p>
+<p>下面省略上下文准备，只看布局的两个步骤：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">root-&gt;<span class="built_in">measure</span>(measureContext);</span><br><span class="line">root-&gt;<span class="built_in">layout</span>(layoutContext);</span><br><span class="line"><span class="keyword">return</span> RenderTree::<span class="built_in">build</span>(std::<span class="built_in">move</span>(root));</span><br></pre></td></tr></table></figure>
+
+<p>假设“接入说明”分成两行，布局结果会留下两个可见片段：第一行画“接入”，第二行画“说明”，两处都关联到原来的链接。用户点第二行时，命中测试通过片段的位置找回同一个目标。</p>
+<h4 id="构建中与发布后">构建中与发布后</h4>
+<p>一轮构建会经过几种用途不同的结构：</p>
+<table>
+<thead>
+<tr>
+<th>结构</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SyntaxNode</code></td>
+<td>保存解析语义、源码范围和节点身份</td>
+</tr>
+<tr>
+<td><code>SpecNode</code></td>
+<td>短生命周期的构建层，组装具体布局对象的输入</td>
+</tr>
+<tr>
+<td><code>RenderNode</code></td>
+<td>在测量和放置期间保存、更新布局状态</td>
+</tr>
+<tr>
+<td><code>RenderTree</code></td>
+<td>持有布局完成后的节点结构</td>
+</tr>
+<tr>
+<td><code>RenderSnapshot</code></td>
+<td>保存渲染片段、文字来源与交互几何等查询信息</td>
+</tr>
+<tr>
+<td><code>RenderPlan</code></td>
+<td>保存有序的文字、背景、边框和附件绘制命令</td>
+</tr>
+<tr>
+<td><code>RenderDocument</code></td>
+<td>将配套结果与源码、可见文本一起发布</td>
+</tr>
+</tbody>
+</table>
+<p>关键是区分两个阶段：</p>
+<ul>
+<li>构建期间可以调整节点和布局；</li>
+<li>发布之后，绘制与查询共享只读的完整结果；</li>
+</ul>
+<h4 id="文档更新">文档更新</h4>
+<p>文档第一次显示以后，常见变化有下面几种：</p>
+<table>
+<thead>
+<tr>
+<th>变化</th>
+<th>需要处理的事情</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>继续收到 Markdown</td>
+<td>更新累计源码，重新解释变化部分，复用相容的旧结果</td>
+</tr>
+<tr>
+<td>宽度、字号或样式改变</td>
+<td>按新条件重新构建布局，更新文档尺寸和交互位置</td>
+</tr>
+<tr>
+<td>图片返回实际尺寸</td>
+<td>当尺寸影响占位时触发重排，让后续内容一起移动</td>
+</tr>
+<tr>
+<td>用户滚动视窗</td>
+<td>更新可见范围，沿用现有布局绘制，无须重新解析 Markdown</td>
+</tr>
+</tbody>
+</table>
+<p>前三种变化都可能产生新文档。后台线程准备新文档期间，界面可以继续显示旧结果；新结果通过版本检查后再替换。文字、位置和交互目标随同一版文档交付，避免出现新文字配旧坐标的情况。构建失败时，旧文档继续保留。</p>
+<p>另外，流式内容还会多一层语法判断。例如，第一批数据可能只有：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">请查看 [接入说明</span><br></pre></td></tr></table></figure>
+
+<p>下一批才补上：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">](https://example.com/docs)</span><br></pre></td></tr></table></figure>
+
+<p>后来的字符补全了链接，样式与换行也可能变化。Markline
+会暂缓展示尚未确认的部分，同时检查前面的结构能否复用；不满足增量条件时，可以回退全量解析，但每次成功交付的都是一份完整文档。</p>
+<p>文档已经排好以后，还可以用 <code>MarklinePlaybackView</code>
+逐步开放可见区域，形成平滑播放效果。它控制已有内容的出现节奏，不会按动画步长反复解析和排版。语法等待、文档构建和播放进度各自推进，第七篇会具体展开。</p>
+<h2 id="总结">总结</h2>
+<p>本文主要介绍了 Markline 的背景、设计目标、接入方式以及实现原理。</p>
+<p>关于其实现原理，后面还有 2~7 姐妹篇进行详细描述：</p>
+<ul>
+<li>第二篇：从字符串进入语法树；</li>
+<li>第三篇：介绍布局对象和块级排版；</li>
+<li>第四篇：进入段落内部，讲字体、字形和换行；</li>
+<li>第五篇：把布局结果交给平台绘制；</li>
+<li>第六篇: 让点击、选择和搜索对应回文字；</li>
+<li>第七篇：再把整条链路放进持续更新的流式场景。</li>
+</ul>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>坚持原创技术分享，您的支持将鼓励我继续创作！</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">本文标题:</span><span class="copyright-value"><a href="/markline-principles/architecture/">Markline 原理（一）：设计目标与整体架构</a></span></p>
+  <p><span class="copyright-label">文章作者:</span><span class="copyright-value"><a href="/" title="访问 lingyun 的个人博客">lingyun</a></span></p>
+  <p><span class="copyright-label">发布时间:</span><span class="copyright-value">2026年11月08日 - 00:11</span></p>
+  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月19日 - 00:11</span></p>
+  <p><span class="copyright-label">原始链接:</span><span class="copyright-value"><a href="/markline-principles/architecture/" title="Markline 原理（一）：设计目标与整体架构">https://tsuijunxi.github.io/markline-principles/architecture/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/markline-principles/architecture/" data-copy-success="复制成功" title="点击复制文章链接" aria-label="复制文章链接"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">许可协议:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">署名-非商业性使用-禁止演绎 4.0 国际</a> 转载请保留原文链接及作者。</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/tags/C/" rel="tag"># C++</a>
+          
+            <a href="/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/tags/Markdown/" rel="tag"># Markdown</a>
+          
+            <a href="/tags/%E6%B8%B2%E6%9F%93/" rel="tag"># 渲染</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/2026/10/07/%E5%9F%BA%E4%BA%8E%20llama.cpp%20%E5%92%8C%20SmolVLM%20%E7%9A%84%E7%AB%AF%E4%BE%A7%E5%A4%9A%E6%A8%A1%E6%80%81%E6%8E%A8%E7%90%86/" rel="next" title="基于 llama.cpp 和 SmolVLM 的端侧多模态推理">
+                <i class="fa fa-chevron-left"></i> 基于 llama.cpp 和 SmolVLM 的端侧多模态推理
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+              <a href="/markline-principles/semantic-tree/" rel="prev" title="Markline 原理（二）：语法树">
+                Markline 原理（二）：语法树 <i class="fa fa-chevron-right"></i>
+              </a>
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">日志</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">分类</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/tags/">
+                  <span class="site-state-item-count">38</span>
+                  <span class="site-state-item-name">标签</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%83%8C%E6%99%AF"><span class="nav-number">1.</span> <span class="nav-text">背景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%83%BD%E5%8A%9B%E7%9F%A9%E9%98%B5"><span class="nav-number">2.</span> <span class="nav-text">能力矩阵</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%A6%82%E4%BD%95%E6%8E%A5%E5%85%A5"><span class="nav-number">3.</span> <span class="nav-text">如何接入？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86"><span class="nav-number">4.</span> <span class="nav-text">实现原理</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%95%B4%E4%BD%93%E6%9E%B6%E6%9E%84"><span class="nav-number">4.1.</span> <span class="nav-text">整体架构</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%9E%84%E5%BB%BA%E6%97%B6%E5%BA%8F"><span class="nav-number">4.2.</span> <span class="nav-text">构建时序</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%9E%84%E5%BB%BA-pipeline"><span class="nav-number">4.3.</span> <span class="nav-text">构建 Pipeline</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E6%96%87%E6%A1%A3%E6%9E%84%E5%BB%BA%E8%BF%87%E7%A8%8B"><span class="nav-number">4.3.1.</span> <span class="nav-text">文档构建过程</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E6%9E%84%E5%BB%BA%E4%B8%AD%E4%B8%8E%E5%8F%91%E5%B8%83%E5%90%8E"><span class="nav-number">4.3.2.</span> <span class="nav-text">构建中与发布后</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E6%96%87%E6%A1%A3%E6%9B%B4%E6%96%B0"><span class="nav-number">4.3.3.</span> <span class="nav-text">文档更新</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">5.</span> <span class="nav-text">总结</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

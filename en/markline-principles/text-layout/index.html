@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown" />
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<meta name="description" content="The previous article covered block layout. This one looks inside paragraphs, explaining how font selection, shaping, line breaking, and positioning produce results for drawing, ...">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How Markline Works (4): Cross-Platform Text Layout">
+<meta property="og:url" content="https://tsuijunxi.github.io/en/markline-principles/text-layout/">
+<meta property="og:site_name" content="Lingyun&#39;s Blog">
+<meta property="og:description" content="The previous article covered block layout. This one looks inside paragraphs, explaining how font selection, shaping, line breaking, and positioning produce results for drawing, ...">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-paragraph-pipeline.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-cluster-mapping.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-line-breaking.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-bidi-order.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-baseline-attachments.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-source-coordinates.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-cache-ownership.png">
+<meta property="article:published_time" content="2026-11-11T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.736Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-paragraph-pipeline.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/en/markline-principles/text-layout/"},"headline":"How Markline Works (4): Cross-Platform Text Layout","description":"The previous article covered block layout. This one looks inside paragraphs, explaining how font selection, shaping, line breaking, and positioning produce results for drawing, ...","image":["https://tsuijunxi.github.io/markline-principles/covers/04-text-layout.png"],"datePublished":"2026-11-11T16:00:00.000Z","dateModified":"2026-11-11T16:00:00.000Z","inLanguage":"en","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/en/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"Lingyun's Blog","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: 'Author'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/en/markline-principles/text-layout/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/text-layout/"/>
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/text-layout/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/text-layout/"/>
+  
+
+
+
+
+
+  <title>How Markline Works (4): Cross-Platform Text Layout | Lingyun's Blog</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="en">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/en/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Lingyun's Blog</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <a href="/markline-principles/text-layout/">中文</a>
+  
+  <span class="separator">/</span>
+  
+    <span class="active">EN</span>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/en/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            Home
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/en/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            Tags
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/en/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            Categories
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/en/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            Archives
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/en/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            Apps
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/en/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            About
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/en/markline-principles/text-layout/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/04-text-layout.png">
+    <meta itemprop="dateModified" content="2026-11-11T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Lingyun's Blog">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">How Markline Works (4): Cross-Platform Text Layout</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">Posted on</span>
+              
+              <time title="Post created" itemprop="dateCreated datePublished" datetime="2026-11-12T00:00:00+08:00">
+                2026-11-12
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">In</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/en/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Words count in article&#58;</span>
+                
+                <span title="Words count in article">
+                  3k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Reading time &asymp;</span>
+                
+                <span title="Reading time">
+                  11 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <a href="/markline-principles/text-layout/">中文</a>
+          
+          
+            <span class="separator">/</span>
+            
+              <span class="active">English</span>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="background">Background</h2>
+<p>The previous article covered block layout. This one looks inside
+paragraphs, explaining how font selection, shaping, line breaking, and
+positioning produce results for drawing, clicks, and selection.</p>
+<p>Character counts alone cannot tell us how much text fits on a line. A
+font may lack characters, several letters may form a ligature, and a
+single line may contain different reading directions. This mixed-script
+example brings those issues together:</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">读 <span class="strong">**fi**</span>，שלום 123。</span><br></pre></td></tr></table></figure>
+
+<p>It combines Chinese, bold <code>fi</code>, right-to-left Hebrew,
+digits, and punctuation. We will follow this same text through the
+layout stages. Whether <code>fi</code> forms a ligature depends on the
+bold font and shaping configuration; wrapping and reordering affect its
+on-screen placement without changing the source. Separate numerical
+examples will explain width and attachment calculations.</p>
+<h2 id="paragraph-inputs-and-outputs">Paragraph Inputs and Outputs</h2>
+<p>The parser has already identified the bold formatting; the paragraph
+receives text and styles. For clarity, we first group the input into
+three runs:</p>
+<table>
+<thead>
+<tr>
+<th>Text</th>
+<th>Style</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>读 </code>, including the trailing space</td>
+<td>Regular</td>
+</tr>
+<tr>
+<td><code>fi</code></td>
+<td>Bold</td>
+</tr>
+<tr>
+<td><code>，שלום 123。</code></td>
+<td>Regular</td>
+</tr>
+</tbody>
+</table>
+<p>Each <code>InlineItem</code> stores text, styles, and a source
+mapping. The paragraph also receives the font, font size, line height,
+and available width.</p>
+<p>If a paragraph ends up on two lines, each 20 units high, its height
+is 40, ignoring extra spacing. The parent container uses that height to
+place the next block. Drawing needs the position of every glyph; hit
+testing and selection also need mappings back to the text and its
+source. The same layout pass records these too.</p>
+<p><img src="/markline-principles/assets/en/04-paragraph-pipeline.png"
+alt="Paragraph layout pipeline" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>Layout starts by analyzing the paragraph’s text directions, selecting
+fonts, and shaping the text. It then chooses line breaks within the
+available width. Once the line boundaries are fixed, it calculates
+visual order, baselines, alignment, and coordinates. Source mappings
+stay with the text through every split and positioning step.</p>
+<p>The figure uses the opening mixed-script text, showing
+<code>fi</code> consistently in bold Baskerville with ligatures enabled,
+and illustrates a line break at the space after the Hebrew. This font
+was chosen to explain ligatures; the engine is not tied to it. After
+shaping, line breaking and positioning continue to use those bold
+glyphs. The logical-order illustration lists the Hebrew characters
+separately so the preview tool does not reorder them in advance. The
+original spaces and both characters in <code>fi</code> remain intact,
+and the illustrated line break inserts no newline into the source. We
+will begin with fonts, then work through the remaining stages.</p>
+<h2 id="fonts-and-glyphs">Fonts and Glyphs</h2>
+<h3 id="font-selection-and-fallback">Font Selection and Fallback</h3>
+<p>A requested font may not contain all the characters in a paragraph.
+For example, it might support <code>fi</code> and digits but lack
+Hebrew. The system then needs another font for the missing characters.
+This is called <strong>font fallback</strong>.</p>
+<p>A single line may use several fonts. The font fallback module
+organizes this process, while the platform provides actual font data and
+character coverage information. The selected fonts are retained with the
+result so drawing can retrieve the glyphs used during shaping.</p>
+<p>Emoji sequences also need to be considered as a whole. For example,
+<code>👍🏽</code> contains multiple code points. Choosing fonts
+independently for its parts can break up a complete image. Font fallback
+needs to consider the text sequence and its context.</p>
+<h3 id="shaping">Shaping</h3>
+<p>Once fonts are selected, the text, font size, direction, and other
+inputs go to <strong>HarfBuzz</strong>. HarfBuzz uses the font’s shaping
+rules to choose glyphs and calculate their advances and offsets; the
+font supplies the glyph outlines. This process is called
+<strong>shaping</strong>.</p>
+<p>The clearest example is <code>fi</code>. Some fonts draw these two
+letters as one ligature: two input letters produce a single shape to
+draw. That shape is a <strong>glyph</strong>, and each glyph has an
+identifier within its font. Identifiers are specific to a font: glyph 42
+in font A may have nothing in common with glyph 42 in font B. Drawing
+results therefore retain the actual font, glyph identifier, and position
+together. Color emoji have the same requirement and are drawn by a
+platform backend that supports color glyphs.</p>
+<p>The next figure isolates and enlarges the bold <code>fi</code> from
+the main example to show the relationship between characters and glyphs.
+The byte range of this standalone input starts at 0, hence the label
+<code>[0, 2)</code>.</p>
+<p><img src="/markline-principles/assets/en/04-cluster-mapping.png"
+alt="Character, cluster, and glyph mapping for bold fi" decoding="async" loading="lazy"></p>
+<p>In the figure, <code>f</code> and <code>i</code> together map to one
+glyph; whether they actually form a ligature depends on the font and
+shaping configuration. Copying must still retrieve <code>fi</code>, so
+shaping results also record which input span a glyph represents. A
+<strong>shaping cluster</strong> groups glyphs with the input text they
+represent.</p>
+<p>Besides choosing a shape, shaping determines how far to advance after
+drawing it. For example, if the current pen position is x=30 and a glyph
+has a leftward offset of 1, it is drawn at x=29. If its advance is 12,
+the next glyph still starts at x=42:</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">glyphOriginX = penX + glyph.xOffset;</span><br><span class="line">penX += glyph.xAdvance;</span><br></pre></td></tr></table></figure>
+
+<p>The advance reserves space for subsequent content. An italic stroke
+can extend to the left while keeping the same advance, so the following
+text stays in place.</p>
+<h2 id="line-breaking-rules">Line-Breaking Rules</h2>
+<p>The line breaker adds widths in logical text order to find how much
+fits. It also needs to know where a break is allowed: <strong>English
+words, combining sequences, and punctuation each have their own breaking
+constraints</strong>.</p>
+<p>Markline uses <code>libunibreak</code> to find Unicode line-break
+opportunities, then considers the boundaries of complete characters and
+shaping units to decide where a split is safe.</p>
+<p>For a simpler example, consider five items labeled A through E. Their
+widths are illustrative, separate from the mixed-script text above.
+Suppose their widths are 20, 15, 10, 25, and 20, the container width is
+60, and a break is allowed after C:</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Add A: total 20</span><br><span class="line">Add B: total 35</span><br><span class="line">Add C: total 45; remember the break after C</span><br><span class="line">Try D: total 70; exceeds the container width</span><br></pre></td></tr></table></figure>
+
+<p>D would take the total past 60, so layout returns to the saved break
+after C and starts D on the next line. The first line contains A, B, and
+C, using 45 units; the second contains D and E, also using 45.</p>
+<p><img src="/markline-principles/assets/en/04-line-breaking.png"
+alt="Line-break opportunities and line-width constraints" decoding="async" loading="lazy"></p>
+<p>The first line leaves 15 units empty. Even if part of D could fit,
+whether it can be split there must be established first.</p>
+<p>When a long URL has no suitable breakpoint, an emergency break can be
+made at a safe shaping-unit boundary. If a single unit is already wider
+than the container, it is allowed to overflow, preserving its internal
+glyph relationships. The current implementation builds lines
+sequentially in this way.</p>
+<h2 id="bidirectional-layout">Bidirectional Layout</h2>
+<p>Now that we know which text belongs to each line, we can arrange the
+Hebrew in visual order. Chinese and Latin letters are usually read left
+to right, while Hebrew is read right to left. A single line needs to
+accommodate both directions.</p>
+<p>Continue with <code>读 **fi**，שלום 123。</code>, using the pipeline
+figure’s illustrative break after the Hebrew. The first line contains
+“读”, bold <code>fi</code>, the comma, and the Hebrew. The second
+contains <code>123。</code>, taken from the same original text.</p>
+<p>The Hebrew word’s source character order is U+05E9, U+05DC, U+05D5,
+U+05DD. The figure’s upper row labels them individually in logical
+order; the lower row arranges them by their left-to-right positions on
+screen. To read the word, start at ש on its right and read leftward.
+Copying still retrieves the original logical order.</p>
+<p><img src="/markline-principles/assets/en/04-bidi-order.png"
+alt="Logical order and on-screen text order" decoding="async" loading="lazy"></p>
+<p>Markline uses <strong><a
+href="https://github.com/fribidi/fribidi">FriBidi</a></strong> for
+bidirectional text analysis and reordering. Before shaping, it analyzes
+the complete paragraph and records directional levels for the text.
+After line breaking, it uses that information to arrange each line in
+screen order. The positions of digits, spaces, and punctuation also
+depend on this context. Even next to Hebrew, the digits within
+<code>123</code> remain in the order <code>123</code>.</p>
+<p>The layout engine places shaping units in the resulting screen order,
+preserving the glyph relationships within each unit. If a narrower
+window moves text onto different lines, the ordering is recalculated for
+each new line.</p>
+<p>Once screen order is known, accumulating widths from the left edge of
+the line gives the horizontal coordinates. For example, three units with
+widths of 20, 15, and 10 start at 0, 20, and 35, for a total content
+width of 45.</p>
+<p>If the container width is 60, alignment determines where the
+remaining 15 units of space go:</p>
+<table>
+<thead>
+<tr>
+<th>Alignment</th>
+<th style="text-align: right;">Rightward shift of the entire line</th>
+<th>Content range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left</td>
+<td style="text-align: right;">0</td>
+<td><code>[0, 45)</code></td>
+</tr>
+<tr>
+<td>Center</td>
+<td style="text-align: right;">7.5</td>
+<td><code>[7.5, 52.5)</code></td>
+</tr>
+<tr>
+<td>Right</td>
+<td style="text-align: right;">15</td>
+<td><code>[15, 60)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Right alignment adds 15 to all three starting positions, making them
+15, 35, and 50, while preserving the distances between glyphs. Natural
+alignment chooses a side from the paragraph’s base direction: left for a
+left-to-right paragraph, right for a right-to-left paragraph.</p>
+<h2 id="baseline-alignment">Baseline Alignment</h2>
+<p>Text also needs a vertical position. Aligning the top edges of
+different font sizes leaves the text looking uneven; aligning their
+<strong>baselines</strong> makes them sit on the same line.</p>
+<p>Each text item or attachment reports how much space it needs above
+and below the baseline. Taking the largest above-baseline value and
+adding the largest below-baseline value gives enough room for the entire
+line.</p>
+<p>The space required above and below text comes primarily from the
+metrics of the actual shaping font, adjusted for the configured line
+height. A line-height ratio is used as a fallback only when valid
+metrics are unavailable. Fonts have different ascents and descents, and
+the baseline position follows the actual metrics.</p>
+<p>The following illustrative metrics show how an attachment affects
+line height. Suppose body text has a line height of 20, requiring 16
+above the baseline and 4 below. Add a badge requiring 24 above and 3
+below, and the line becomes:</p>
+<table>
+<thead>
+<tr>
+<th>Content</th>
+<th style="text-align: right;">Above baseline</th>
+<th style="text-align: right;">Below baseline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Body text</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>Badge</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td>Maximum for the line</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/markline-principles/assets/en/04-baseline-attachments.png"
+alt="Line-box baseline and attachment height" decoding="async" loading="lazy"></p>
+<p>The right side of the figure uses an image attachment to illustrate
+the same above- and below-baseline requirements, giving a total line
+height of <code>24 + 4 = 28</code>. The attachment starts at the line
+top, while the body text moves down by 8 to align its baseline with the
+attachment’s layout baseline. The next line starts below this line,
+leaving the attachment clear of subsequent text.</p>
+<p>If the badge contains a UILabel or TextView, its internal text
+baseline also needs to be considered. For example, suppose the badge is
+24 units high and its internal text box is 16 high. Vertical centering
+leaves 4 units at the top. If the font baseline is 12 units below the
+text box’s top, the baseline inside the badge sits at
+<code>4 + 12 = 16</code>. These numbers illustrate the calculation.</p>
+<p>The badge should therefore report the following to the layout
+engine:</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Above baseline: height = 16</span><br><span class="line">Below baseline: depth = 24 - 16 = 8</span><br><span class="line">Total control height = height + depth = 24</span><br></pre></td></tr></table></figure>
+
+<p>Here, height is the space above the baseline, depth is the space
+below it, and their sum is the control’s total height. The paragraph
+aligns y=16 inside the badge with the body text baseline, bringing the
+internal text into alignment. If it incorrectly reports
+<code>height=24, depth=0</code>, the badge’s bottom edge sits on the
+baseline and the internal text appears too high.</p>
+<p>Status badges in the streaming demo use the same method, taking their
+actual values from the font. The fifth article connects this size
+calculation to native view creation. Images also participate in line
+breaking and line-height calculation as attachments, with their pixels
+drawn by the platform. Superscripts and subscripts participate in the
+same line through smaller font sizes and adjusted baseline
+positions.</p>
+<h2 id="source-mapping">Source Mapping</h2>
+<p>Source mappings stay with the text from paragraph input through
+shaping, splitting, and line breaking. Now that the text has drawable
+positions, these mappings lead back to the original source for clicks,
+selection, and source navigation.</p>
+<h3 id="three-offset-spaces">Three Offset Spaces</h3>
+<p>Return to the opening bold <code>fi</code>. All positions below start
+at 0 and count UTF-8 bytes; ranges include the start and exclude the
+end:</p>
+<table>
+<thead>
+<tr>
+<th>Text containing <code>fi</code></th>
+<th>Byte range of <code>fi</code></th>
+<th>How the start is calculated</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source <code>读 **fi**，שלום 123。</code></td>
+<td><code>[6, 8)</code></td>
+<td>“读” occupies 3 bytes, the space 1, and the two asterisks 2</td>
+</tr>
+<tr>
+<td>Display text <code>读 fi，שלום 123。</code></td>
+<td><code>[4, 6)</code></td>
+<td>With the asterisks removed, only “读” and the space precede it</td>
+</tr>
+<tr>
+<td><code>fi</code>, hypothetically shaped on its own</td>
+<td><code>[0, 2)</code></td>
+<td>This input starts with <code>f</code></td>
+</tr>
+</tbody>
+</table>
+<p><img src="/markline-principles/assets/en/04-source-coordinates.png"
+alt="Source, paragraph, and shaping-input coordinates" decoding="async" loading="lazy"></p>
+<p>All three instances of <code>fi</code> in the figure refer to the
+same text, in different strings. Even if it becomes a single ligature,
+these mappings lead back to <code>[6, 8)</code> in the source. Removing
+asterisks for display preserves the source relationship.</p>
+<p>Entities need this relationship too. The source
+<code>A&amp;amp;B</code> displays as <code>A&amp;B</code>, where the
+visible <code>&amp;</code> maps to the complete <code>&amp;amp;</code>
+in the source. Copying returns <code>&amp;</code>, while source
+navigation finds the entire entity. The relationship stays with
+fragments after line breaking and font changes.</p>
+<h3 id="character-boundaries">Character Boundaries</h3>
+<p>Source ranges also need appropriate text boundaries. A <strong>code
+point</strong> is the number Unicode assigns to a character or symbol;
+UTF-8 encodes code points as bytes. For example, “中” is one code point
+encoded as three bytes, and a slice must retain all three bytes.</p>
+<p>Some visually complete characters contain multiple code points.
+<code>é</code> can consist of the letter <code>e</code> plus a combining
+accent, while <code>👍🏽</code> consists of a thumbs-up plus a skin-tone
+modifier. Selecting only part of one breaks it apart.</p>
+<p>Unicode’s extended grapheme cluster segmentation rules group code
+points that usually need to be handled together. Here we call these
+<strong>graphemes</strong>: roughly, complete character units as
+perceived by a user.</p>
+<table>
+<thead>
+<tr>
+<th>Displayed content</th>
+<th style="text-align: right;">Code points</th>
+<th style="text-align: right;">Graphemes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>中</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>é</code>, composed of a letter and an accent</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>👍🏽</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>fi</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p><code>fi</code> still contains two graphemes, even if the font draws
+them as one ligature. Graphemes describe how text is grouped; clusters
+record how a particular shaping operation maps text to glyphs. Line
+breaking and selection need to account for both relationships.</p>
+<p>Combining accents introduce another subtlety: an accent may add no
+horizontal width, but still belongs to the text unit. Searching or
+progressively revealing <code>é</code> should handle <code>e</code> and
+its accent together. Discarding every zero-width fragment as empty would
+leave only <code>e</code> to be read later.</p>
+<h2 id="layout-reuse">Layout Reuse</h2>
+<p>After these calculations, the paragraph stores each line’s width,
+height, and baseline, as well as the positions of inline text and
+attachments. In the code, the complete paragraph is a
+<code>ParagraphFrame</code>, each line a <code>LineFrame</code>, and
+each inline unit an <code>InlineFrame</code>.</p>
+<p>Suppose the paragraph sits at document coordinates
+<code>(12, 80)</code> and a fragment has local x=30 and baseline=16. Its
+drawing baseline origin in the document is then <code>(42, 96)</code>.
+Render snapshots and render plans reuse the fonts, glyphs, positions,
+and source mappings from this pass. Drawing, hit testing, and selection
+all refer to the same layout.</p>
+<p>The code calls this calculation a “paragraph transaction”: it
+produces a complete result from fixed inputs, verifies that font
+resources remain valid, then passes the result to the document build
+flow.</p>
+<h3 id="reuse">Reuse</h3>
+<p>When the same text is built again with the same font and width, the
+previous glyphs and line boxes are candidates for reuse. After the
+window narrows, font data or shaping results may still be useful, but
+lines must be reorganized for the new width.</p>
+<table>
+<thead>
+<tr>
+<th>Cached content</th>
+<th>Main work it reduces</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Font data and coverage information</td>
+<td>Repeated font reads and missing-character searches</td>
+</tr>
+<tr>
+<td>Shaping results</td>
+<td>Repeated glyph generation under the same conditions</td>
+</tr>
+<tr>
+<td>Paragraph results</td>
+<td>Repeated glyph and line-box calculations under the same
+conditions</td>
+</tr>
+<tr>
+<td>Fragments and read-only glyphs of stable paragraphs</td>
+<td>Repeated document-fragment generation when conditions allow</td>
+</tr>
+</tbody>
+</table>
+<p>For example, if a paragraph spans 50 lines, its direction analysis
+only needs to be prepared once; each line then reads the relevant
+portion. Line-width calculation can also accumulate the advances of
+newly added units. These operations can build on earlier work during
+successive trial layouts.</p>
+<h3 id="caching">Caching</h3>
+<p>Shared results also affect memory usage. Suppose the cache and an
+on-screen document both reference the same glyph data. After the cache
+evicts its entry, the document still needs that data for drawing, so the
+data stays alive.</p>
+<p><img src="/markline-principles/assets/en/04-cache-ownership.png"
+alt="Cache eviction and resources retained by documents" decoding="async" loading="lazy"></p>
+<p>On the right of the figure, the cache has removed its reference, but
+document A still uses the data. The resource can be released only after
+the document and any other in-flight tasks stop referencing it. Evicting
+cache entries may therefore leave process memory unchanged. Cache
+statistics count only what the cache retains; on-screen documents and
+in-flight tasks may keep other data alive. Performance measurements
+should also separate initial shaping, cache hits, and repeated drawing,
+so cache warm-up is not mistaken for an algorithmic improvement.</p>
+<h2 id="implementation-boundaries">Implementation Boundaries</h2>
+<p>This main pipeline handles fonts, line breaking, mixed-direction
+text, and attachments in ordinary paragraphs. A few implementation
+choices also affect the rendered result:</p>
+<ul>
+<li>Font metrics describe the space needed for layout, but the actual
+ink may extend beyond it. Clipping checks need to consider both line
+boxes and glyph drawing bounds.</li>
+<li>The current implementation does not include a separate step to
+distribute space for justified alignment, or reshape text at line
+boundaries after wrapping. Complex scripts need to be tested with the
+fonts the application will actually use.</li>
+<li>Both horizontal and soft-wrapped code lines use paragraph layout and
+retained glyph results. Turning off automatic wrapping changes how lines
+are organized; font shaping still takes place as usual.</li>
+<li>Different system fonts on the two platforms may produce different
+glyphs, widths, and line counts. The fifth article continues with how
+platforms draw these results and how to compare differences.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>From input to line boxes, a paragraph goes through font selection,
+shaping, line breaking, and directional reordering for each line. The
+result retains fonts, glyphs, and positions, along with their
+relationships to the logical text and original Markdown. Ligatures,
+combining characters, and bidirectional text need these steps because
+on-screen shapes and input characters do not always correspond one to
+one.</p>
+<p>This layout result goes on to support drawing, hit testing, and
+selection. Reuse can save repeated calculation, provided conditions such
+as font and width are checked and resources still in use remain alive.
+The next article explains how the platform draws those glyphs at their
+calculated positions.</p>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>If this article helped you, your support encourages me to keep writing.</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>Donate</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" WeChat Pay"/>
+        <p>WeChat Pay</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" Alipay"/>
+        <p>Alipay</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/text-layout/">How Markline Works (4): Cross-Platform Text Layout</a></span></p>
+  <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
+  <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-12 00:00</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/text-layout/" title="How Markline Works (4): Cross-Platform Text Layout">https://tsuijunxi.github.io/en/markline-principles/text-layout/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/text-layout/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">License:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">Attribution-NonCommercial-NoDerivatives 4.0 International</a> Please keep the original link and author when sharing.</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/en/tags/C++/" rel="tag"># C++</a>
+          
+            <a href="/en/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/en/tags/Markdown/" rel="tag"># Markdown</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/en/markline-principles/render-object/" rel="next" title="How Markline Works (3): Render Objects and Block Layout">
+                <i class="fa fa-chevron-left"></i> How Markline Works (3): Render Objects and Block Layout
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+              <a href="/en/markline-principles/painting/" rel="prev" title="How Markline Works (5): Render Plans and Platform Integration">
+                How Markline Works (5): Render Plans and Platform Integration <i class="fa fa-chevron-right"></i>
+              </a>
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            Table of Contents
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            Overview
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/en/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">posts</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/en/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">categories</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/en/tags/">
+                  <span class="site-state-item-count">32</span>
+                  <span class="site-state-item-name">tags</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/en/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/en/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#paragraph-inputs-and-outputs"><span class="nav-number">2.</span> <span class="nav-text">Paragraph Inputs and Outputs</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#fonts-and-glyphs"><span class="nav-number">3.</span> <span class="nav-text">Fonts and Glyphs</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#font-selection-and-fallback"><span class="nav-number">3.1.</span> <span class="nav-text">Font Selection and Fallback</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#shaping"><span class="nav-number">3.2.</span> <span class="nav-text">Shaping</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#line-breaking-rules"><span class="nav-number">4.</span> <span class="nav-text">Line-Breaking Rules</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#bidirectional-layout"><span class="nav-number">5.</span> <span class="nav-text">Bidirectional Layout</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#baseline-alignment"><span class="nav-number">6.</span> <span class="nav-text">Baseline Alignment</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#source-mapping"><span class="nav-number">7.</span> <span class="nav-text">Source Mapping</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#three-offset-spaces"><span class="nav-number">7.1.</span> <span class="nav-text">Three Offset Spaces</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#character-boundaries"><span class="nav-number">7.2.</span> <span class="nav-text">Character Boundaries</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#layout-reuse"><span class="nav-number">8.</span> <span class="nav-text">Layout Reuse</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#reuse"><span class="nav-number">8.1.</span> <span class="nav-text">Reuse</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#caching"><span class="nav-number">8.2.</span> <span class="nav-text">Caching</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#implementation-boundaries"><span class="nav-number">9.</span> <span class="nav-text">Implementation Boundaries</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">10.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">Powered by <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a></div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">Theme &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

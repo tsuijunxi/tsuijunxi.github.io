@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown" />
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<meta name="description" content="The previous article introduced Markline&#39;s overall architecture. Here we start with the Markdown string and build the syntax tree, preserving nesting and source positions for la...">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How Markline Works (2): Syntax Tree">
+<meta property="og:url" content="https://tsuijunxi.github.io/en/markline-principles/semantic-tree/">
+<meta property="og:site_name" content="Lingyun&#39;s Blog">
+<meta property="og:description" content="The previous article introduced Markline&#39;s overall architecture. Here we start with the Markdown string and build the syntax tree, preserving nesting and source positions for la...">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/02-syntax-tree.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/02-parser-dependencies.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/02-source-ranges.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/02-inline-content.png">
+<meta property="article:published_time" content="2026-11-09T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.687Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/02-syntax-tree.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/en/markline-principles/semantic-tree/"},"headline":"How Markline Works (2): Syntax Tree","description":"The previous article introduced Markline's overall architecture. Here we start with the Markdown string and build the syntax tree, preserving nesting and source positions for la...","image":["https://tsuijunxi.github.io/markline-principles/covers/02-semantic-tree.png"],"datePublished":"2026-11-09T16:00:00.000Z","dateModified":"2026-11-09T16:00:00.000Z","inLanguage":"en","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/en/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"Lingyun's Blog","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: 'Author'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/en/markline-principles/semantic-tree/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/semantic-tree/"/>
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/semantic-tree/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/semantic-tree/"/>
+  
+
+
+
+
+
+  <title>How Markline Works (2): Syntax Tree | Lingyun's Blog</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="en">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/en/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Lingyun's Blog</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <a href="/markline-principles/semantic-tree/">中文</a>
+  
+  <span class="separator">/</span>
+  
+    <span class="active">EN</span>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/en/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            Home
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/en/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            Tags
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/en/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            Categories
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/en/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            Archives
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/en/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            Apps
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/en/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            About
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/en/markline-principles/semantic-tree/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/02-semantic-tree.png">
+    <meta itemprop="dateModified" content="2026-11-09T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Lingyun's Blog">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">How Markline Works (2): Syntax Tree</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">Posted on</span>
+              
+              <time title="Post created" itemprop="dateCreated datePublished" datetime="2026-11-10T00:00:00+08:00">
+                2026-11-10
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">In</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/en/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Words count in article&#58;</span>
+                
+                <span title="Words count in article">
+                  1.6k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Reading time &asymp;</span>
+                
+                <span title="Reading time">
+                  6 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <a href="/markline-principles/semantic-tree/">中文</a>
+          
+          
+            <span class="separator">/</span>
+            
+              <span class="active">English</span>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="background">Background</h2>
+<p>The previous article introduced Markline’s overall architecture. Here
+we start with the Markdown string and build the syntax tree, preserving
+nesting and source positions for layout.</p>
+<h2 id="the-syntax-tree">The Syntax Tree</h2>
+<p>Consider a link containing both bold and italic text. This example
+shows why parsing needs to record which link each piece of text belongs
+to, as well as recognize formatting.</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[<span class="string">阅读 **解析器** 与 *布局器*</span>](<span class="link">https://example.com/docs</span>)</span><br></pre></td></tr></table></figure>
+
+<p>With the markup removed, the text reads “阅读 解析器 与 布局器”
+(“Read about the parser and the layout engine”). “解析器” (“parser”) is
+both bold and part of the link; “布局器” (“layout engine”) is italic and
+belongs to the same link.</p>
+<p>Font and color describe how “解析器” appears, but do not fully
+describe which link it belongs to. That ownership must remain
+recoverable after line wrapping, selection, or the addition of custom
+nodes.</p>
+<p>Markline stores the parsed syntax tree in <code>SyntaxNode</code>
+objects:</p>
+<p><img src="/markline-principles/assets/en/02-syntax-tree.png"
+alt="Syntax tree structure of a link" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>At this stage, neither the bold node nor the link node has a screen
+position. They describe relationships within the content. Font size,
+width, and the final number of lines are determined during layout.</p>
+<h2 id="the-parsing-module">The Parsing Module</h2>
+<p>Markline’s parsing entry point is <code>MarkdownParser</code>. It
+takes the source text and parsing configuration, calls <a
+href="https://github.com/mity/md4c">MD4C</a> to recognize Markdown, and
+builds its own <code>SyntaxNode</code> tree from MD4C’s callbacks. HTML
+tags in the text pass through the same pipeline, with tag details
+handled by <code>HtmlTagParser</code>.</p>
+<p>The three components have distinct responsibilities:</p>
+<ul>
+<li><p><strong>MarkdownParser</strong>: coordinates the parse,
+configures syntax options and callbacks, maintains the current node and
+node stack, and records source ranges and diagnostics. It also performs
+security checks on tags and attributes.</p></li>
+<li><p><strong>MD4C</strong>: recognizes Markdown syntax and reports
+results through five callback types: entering a block, leaving a block,
+entering an inline span, leaving an inline span, and text. It does not
+directly generate Markline’s syntax tree or participate in
+layout.</p></li>
+<li><p><strong>HtmlTagParser</strong>: reads the tag name and
+attributes, identifies the tag as opening, closing, or self-closing, and
+creates the corresponding node using the tag mapping. It handles
+individual tags; <code>MarkdownParser</code> maintains nesting through
+its node stack.</p></li>
+</ul>
+<p><img src="/markline-principles/assets/en/02-parser-dependencies.png"
+alt="MarkdownParser calls MD4C and connects HTML callbacks to HtmlTagParser" decoding="async" loading="lazy"></p>
+<p>On an <code>MD_TEXT_HTML</code> callback,
+<code>MarkdownParser::foundText()</code> passes control to
+<code>parseHtmlTag()</code>, which calls <code>HtmlTagParser</code>.
+Ordinary text between tags continues through text callbacks. Both paths
+ultimately write to the same tree.</p>
+<h3 id="callbacks-and-tree-construction">Callbacks and Tree
+Construction</h3>
+<p>Enter and leave events come in pairs, making them a natural fit for a
+stack. Parsing the link above can be simplified as follows:</p>
+<table>
+<thead>
+<tr>
+<th>Callback received</th>
+<th>Action</th>
+<th>Current nesting path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enter paragraph</td>
+<td>Create a paragraph under the document</td>
+<td>Document → Paragraph</td>
+</tr>
+<tr>
+<td>Enter link</td>
+<td>Create a link and store its URL</td>
+<td>Document → Paragraph → Link</td>
+</tr>
+<tr>
+<td>Receive “阅读” (“Read”)</td>
+<td>Add a text leaf</td>
+<td>Unchanged</td>
+</tr>
+<tr>
+<td>Enter bold</td>
+<td>Create a bold node</td>
+<td>Document → Paragraph → Link → Bold</td>
+</tr>
+<tr>
+<td>Receive “解析器” (“parser”)</td>
+<td>Add text to the bold node</td>
+<td>Unchanged</td>
+</tr>
+<tr>
+<td>Leave bold</td>
+<td>Pop the stack, returning to the link</td>
+<td>Document → Paragraph → Link</td>
+</tr>
+</tbody>
+</table>
+<p>Text leaves are added directly to the current node. After “解析器” is
+added, the next leave callback ends the bold span, returning the top of
+the stack to the link. Popping the stack only changes where subsequent
+content is added; the bold node and its text remain in the tree.</p>
+<p>The tree is built with this code:</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (mCurrentNode) &#123;</span><br><span class="line">    mCurrentNode-&gt;<span class="built_in">addChild</span>(node);</span><br><span class="line">    node-&gt;<span class="built_in">setParent</span>(mCurrentNode);</span><br><span class="line">&#125; <span class="keyword">else</span> &#123;</span><br><span class="line">    mRootNode = node;</span><br><span class="line">&#125;</span><br><span class="line">mCurrentNode = node;</span><br><span class="line">mNodeStatck.<span class="built_in">push</span>(mCurrentNode);</span><br></pre></td></tr></table></figure>
+
+<h3 id="html-tag-handling">HTML Tag Handling</h3>
+<p>Consider subscripts and superscripts embedded in body text:</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">水的化学式是 H<span class="language-xml"><span class="tag">&lt;<span class="name">sub</span>&gt;</span></span>2<span class="language-xml"><span class="tag">&lt;/<span class="name">sub</span>&gt;</span></span>O，面积单位是 m<span class="language-xml"><span class="tag">&lt;<span class="name">sup</span>&gt;</span></span>2<span class="language-xml"><span class="tag">&lt;/<span class="name">sup</span>&gt;</span></span>。</span><br></pre></td></tr></table></figure>
+
+<p>The sentence says that water’s chemical formula is H₂O and the unit
+of area is m². At <code>&lt;sub&gt;</code>, the parser creates a
+subscript node and pushes it onto the stack. It attaches the text
+<code>2</code> to that node, then returns to the original paragraph at
+<code>&lt;/sub&gt;</code>. The following <code>O</code> is added to the
+body text. Superscripts are handled in the same way, and end up in the
+same syntax tree as Markdown bold spans, links, and other nodes.</p>
+<p>HTML requires additional checks. Built-in tags and explicitly allowed
+custom tags are passed to their handlers. Event-handler attributes and
+other disallowed attributes are stripped, and link and image URLs are
+checked against the URL policy. An image with an unsafe URL can fall
+back to text.</p>
+<p>Nodes that pass these checks proceed through the shared build and
+layout pipeline.</p>
+<h2 id="source-ranges">Source Ranges</h2>
+<p>In the source, <code>&amp;amp;</code> occupies five bytes, while the
+visible <code>&amp;</code> occupies just one. Similarly, removing the
+four asterisks from <code>**解析器**</code> means visible-text offsets
+no longer directly correspond to source offsets.</p>
+<p>Markline uses <code>SourceRange</code> to record UTF-8 byte ranges as
+half-open intervals, <code>[start, end)</code>. Start with the simple
+string <code>A中B</code>:</p>
+<p><img src="/markline-principles/assets/en/02-source-ranges.png"
+alt="Character encoding and source range mapping" decoding="async" loading="lazy"></p>
+<p><code>A</code> occupies one UTF-8 byte, “中” occupies three, and
+<code>B</code> occupies one more. The source range for “中” is therefore
+<code>[1, 4)</code>, and the next character begins at 4. Later queries
+need this range to locate the complete Chinese character accurately in
+the source.</p>
+<p>When an ordinary text callback points into the input buffer, its
+range can be calculated from the address difference. Links, images, and
+inline code also use position fields supplied by the MD4C interface.
+Containers can aggregate their children’s ranges to obtain the content
+interval they cover.</p>
+<p>Entities need a more explicit mapping. The displayed
+<code>&amp;</code> should point back to the entire
+<code>&amp;amp;</code>. Inline content construction retains per-byte
+source records for it, and subsequent layout carries those records
+forward.</p>
+<p>A NUL in the input must also be handled as content rather than a
+string terminator. The platform bridge passes the content’s actual byte
+length. During parsing, NUL is replaced with a space while retaining its
+original position. The document retains both the processed display text
+and the complete original source.</p>
+<h2 id="node-identity">Node Identity</h2>
+<p>When a link wraps onto two lines, the two screen regions have
+different positions but belong to the same link. A source range
+describes where content came from; node identity describes what it
+belongs to.</p>
+<p>The default stable identity combines the <strong>tree path</strong>,
+<strong>node type</strong>, and <strong>source range</strong> to find
+corresponding nodes in earlier content during streaming updates. Its
+stability is conditional: inserting content earlier in the document,
+changing the tree path, or shifting a range can all change the
+identity.</p>
+<p>For example, when <code>[**接入说明**](/docs)</code> wraps onto two
+lines, each line covers only part of the text, but both belong to
+<code>/docs</code>. Source ranges retain the individual text positions,
+while interaction ownership retains the shared target.</p>
+<p>Unsupported or stripped content also leaves diagnostics. For example,
+when a URL is rejected, an attribute is stripped, or the input is too
+long, maintainers can locate the issue through diagnostics and source
+ranges.</p>
+<h2 id="failure-handling">Failure Handling</h2>
+<p>In addition to checking tags and addresses, parsing limits input
+length, node count, and nesting depth. Each additional level of nesting
+in block quotes and lists consumes more memory and call stack space. The
+limits apply even when the input is syntactically valid.</p>
+<p>Unsupported content and exceptional input receive different
+treatment:</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Formula layout is unavailable</td>
+<td>Display as text according to the defined fallback behavior</td>
+</tr>
+<tr>
+<td>A definition in the streaming tail changes an earlier reference
+link</td>
+<td>Abandon local splicing and parse the entire input again</td>
+</tr>
+<tr>
+<td>Input exceeds the parsing budget</td>
+<td>Stop the normal build and report failure</td>
+</tr>
+</tbody>
+</table>
+<p>The first two cases can still produce a complete, valid document. The
+third explicitly reports failure, allowing the caller to retain the
+previous display or show an error. Treating a partially parsed prefix as
+a successful result would leave readers with a message missing its
+latter half and no indication that the build had failed. Input length,
+node count, and nesting depth each need a separate limit, and a failure
+result needs to include its cause. For example, when the node budget is
+exceeded, the caller needs to distinguish an empty document from an
+aborted build to decide whether to display an empty message or retain
+the previous content.</p>
+<h2 id="inline-input">Inline Input</h2>
+<p>Paragraph layout processes content in logical order and cannot
+recursively walk the syntax tree at every step. On the build side,
+<code>InlineContent</code> therefore traverses the tree to produce a
+sequence of <code>InlineItem</code> objects.</p>
+<p>On entering a link, the traversal context remembers the URL and
+interaction ownership. On entering bold, it adds the bold style. When it
+reaches a text leaf, it attaches the current context to that text. After
+leaving bold, sibling nodes continue using the original link
+context.</p>
+<p><img src="/markline-principles/assets/en/02-inline-content.png"
+alt="Expanding inline semantics and inheriting styles" decoding="async" loading="lazy"></p>
+<p>The result looks roughly like this:</p>
+<table>
+<thead>
+<tr>
+<th>Content</th>
+<th>Font style</th>
+<th>Tap target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阅读 (“Read”)</td>
+<td>Regular</td>
+<td>Enclosing link</td>
+</tr>
+<tr>
+<td>解析器 (“parser”)</td>
+<td>Bold</td>
+<td>Enclosing link</td>
+</tr>
+<tr>
+<td>与 (“and”)</td>
+<td>Regular</td>
+<td>Enclosing link</td>
+</tr>
+<tr>
+<td>布局器 (“layout engine”)</td>
+<td>Italic</td>
+<td>Enclosing link</td>
+</tr>
+</tbody>
+</table>
+<p>Each item retains its <strong>identity</strong>, <strong>interaction
+owner</strong>, and <strong>source mapping</strong>. These remain
+available after layout splits it into multiple line boxes, so line
+wrapping preserves the shared link target across fragments.</p>
+<p>Inline items can also represent line breaks, images, or custom
+attachments. They use the same input sequence as text; paragraph layout
+determines how much space they occupy.</p>
+<p>Although semantics and layout are separate, the current syntax tree
+is not yet a fully independent, pure data model. Image nodes, for
+example, still store build parameters and use the document width to
+resolve their initial dimensions. Cloning also captures those
+parameters.</p>
+<h2 id="summary">Summary</h2>
+<p>For the opening example, the syntax tree records which text is bold
+or italic, which link it belongs to, and where it came from in the
+source. <code>MarkdownParser</code> builds that tree from callbacks; the
+build layer then turns the nested structure into layout input. Those
+source mappings and ownership relationships survive wrapping, so every
+fragment can still resolve to the original link.</p>
+<p>At this point, the content’s meaning has been established, but its
+dimensions and positions have not been calculated. The next article
+examines how these inputs become layout objects and how parent and child
+containers allocate space.</p>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>If this article helped you, your support encourages me to keep writing.</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>Donate</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" WeChat Pay"/>
+        <p>WeChat Pay</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" Alipay"/>
+        <p>Alipay</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/semantic-tree/">How Markline Works (2): Syntax Tree</a></span></p>
+  <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
+  <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-10 00:00</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/semantic-tree/" title="How Markline Works (2): Syntax Tree">https://tsuijunxi.github.io/en/markline-principles/semantic-tree/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/semantic-tree/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">License:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">Attribution-NonCommercial-NoDerivatives 4.0 International</a> Please keep the original link and author when sharing.</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/en/tags/C++/" rel="tag"># C++</a>
+          
+            <a href="/en/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/en/tags/Markdown/" rel="tag"># Markdown</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/en/markline-principles/architecture/" rel="next" title="How Markline Works (1): Design Goals and Architecture">
+                <i class="fa fa-chevron-left"></i> How Markline Works (1): Design Goals and Architecture
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+              <a href="/en/markline-principles/render-object/" rel="prev" title="How Markline Works (3): Render Objects and Block Layout">
+                How Markline Works (3): Render Objects and Block Layout <i class="fa fa-chevron-right"></i>
+              </a>
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            Table of Contents
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            Overview
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/en/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">posts</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/en/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">categories</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/en/tags/">
+                  <span class="site-state-item-count">32</span>
+                  <span class="site-state-item-name">tags</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/en/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/en/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#the-syntax-tree"><span class="nav-number">2.</span> <span class="nav-text">The Syntax Tree</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#the-parsing-module"><span class="nav-number">3.</span> <span class="nav-text">The Parsing Module</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#callbacks-and-tree-construction"><span class="nav-number">3.1.</span> <span class="nav-text">Callbacks and Tree
+Construction</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#html-tag-handling"><span class="nav-number">3.2.</span> <span class="nav-text">HTML Tag Handling</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#source-ranges"><span class="nav-number">4.</span> <span class="nav-text">Source Ranges</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#node-identity"><span class="nav-number">5.</span> <span class="nav-text">Node Identity</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#failure-handling"><span class="nav-number">6.</span> <span class="nav-text">Failure Handling</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#inline-input"><span class="nav-number">7.</span> <span class="nav-text">Inline Input</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">8.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">Powered by <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a></div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">Theme &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

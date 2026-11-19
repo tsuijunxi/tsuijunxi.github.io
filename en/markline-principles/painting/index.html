@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown" />
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<meta name="description" content="Layout has established the positions of text and attachments. The next step is to hand those results to the platform for display. Here we build and execute render plans, publish...">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How Markline Works (5): Render Plans and Platform Integration">
+<meta property="og:url" content="https://tsuijunxi.github.io/en/markline-principles/painting/">
+<meta property="og:site_name" content="Lingyun&#39;s Blog">
+<meta property="og:description" content="Layout has established the positions of text and attachments. The next step is to hand those results to the platform for display. Here we build and execute render plans, publish...">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/05-link-fragments.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/05-publication.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/05-damage-comparison.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/05-image-update.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/05-android-bridge.png">
+<meta property="article:published_time" content="2026-11-13T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.753Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/05-link-fragments.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/en/markline-principles/painting/"},"headline":"How Markline Works (5): Render Plans and Platform Integration","description":"Layout has established the positions of text and attachments. The next step is to hand those results to the platform for display. Here we build and execute render plans, publish...","image":["https://tsuijunxi.github.io/markline-principles/covers/05-painting.png"],"datePublished":"2026-11-13T16:00:00.000Z","dateModified":"2026-11-13T16:00:00.000Z","inLanguage":"en","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/en/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"Lingyun's Blog","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: 'Author'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/en/markline-principles/painting/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/painting/"/>
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/painting/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/painting/"/>
+  
+
+
+
+
+
+  <title>How Markline Works (5): Render Plans and Platform Integration | Lingyun's Blog</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="en">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/en/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Lingyun's Blog</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <a href="/markline-principles/painting/">中文</a>
+  
+  <span class="separator">/</span>
+  
+    <span class="active">EN</span>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/en/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            Home
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/en/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            Tags
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/en/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            Categories
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/en/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            Archives
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/en/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            Apps
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/en/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            About
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/en/markline-principles/painting/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/05-painting.png">
+    <meta itemprop="dateModified" content="2026-11-13T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Lingyun's Blog">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">How Markline Works (5): Render Plans and Platform Integration</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">Posted on</span>
+              
+              <time title="Post created" itemprop="dateCreated datePublished" datetime="2026-11-14T00:00:00+08:00">
+                2026-11-14
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">In</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/en/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Words count in article&#58;</span>
+                
+                <span title="Words count in article">
+                  3.1k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Reading time &asymp;</span>
+                
+                <span title="Reading time">
+                  11 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <a href="/markline-principles/painting/">中文</a>
+          
+          
+            <span class="separator">/</span>
+            
+              <span class="active">English</span>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="background">Background</h2>
+<p>Layout has established the positions of text and attachments. The
+next step is to hand those results to the platform for display. Here we
+build and execute render plans, publish complete document updates, and
+handle partial redraws alongside native views.</p>
+<p>Consider a link that wraps onto two lines. Layout has already chosen
+its fonts and positioned every glyph. Passing the two strings to a
+system text API would ask it to lay out the text again. Markline passes
+the fonts, glyph IDs, and positions to the platform drawing backend, so
+drawing and hit testing use the layout already calculated.</p>
+<h2 id="link-fragments-and-interaction-ownership">Link Fragments and
+Interaction Ownership</h2>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[<span class="string">**接入说明**</span>](<span class="link">https://example.com/docs</span>)</span><br></pre></td></tr></table></figure>
+
+<p>Suppose this link, labeled “接入说明” (“integration instructions”),
+has wrapped onto two lines. The <code>RenderSnapshot</code> contains two
+visible regions, both associated with the original link. The snapshot
+stores read-only render fragments and query indexes extracted from
+layout; drawing and tapping use the same positions.</p>
+<p><img src="/markline-principles/assets/en/05-link-fragments.png"
+alt="Link ownership and fragments across lines" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>The second line, “说明,” has its own source mapping, bounds, and
+baseline, but the same link target as the first. Building the render
+plan extracts positions, baselines, colors, and existing glyph data. A
+tap then queries the snapshot for the link URL.</p>
+<p><code>RenderPlanBuilder</code> performs this step: ordinary text
+produces text commands, quote rules produce line commands, table
+backgrounds and borders produce cell commands, and native attachments
+produce commands that retain C++ <code>View</code> wrappers for platform
+mounting. The result is a <code>RenderPlan</code>. Executing its
+commands in order draws the layout result.</p>
+<p>Building a <code>RenderPlan</code> involves no further Markdown
+parsing or shaping. Layout has already determined where the second line
+goes. Taps likewise resolve the link target through the snapshot.</p>
+<h2 id="document-publication">Document Publication</h2>
+<p>Suppose an update causes the link to wrap differently. If text is
+replaced before geometry, a tap arriving between those replacements
+could combine new text with old positions.</p>
+<p><code>RenderDocument</code> therefore packages the tree, render plan,
+subplans for horizontal content, source, and visible text into a single
+published result. Once preparation and validation finish, it replaces
+the current result under a lock.</p>
+<p><img src="/markline-principles/assets/en/05-publication.png"
+alt="Publishing a complete document result" decoding="async" loading="lazy"></p>
+<p>For example, a user taps the second line and the hit query obtains
+version 10. The background task then completes version 11. New drawing
+and queries can switch to 11, while an operation already in progress
+retains the complete version 10. Its validity is checked again before an
+action executes. The text, coordinates, and target read by any one query
+always come from the same version.</p>
+<p>Both source and visible text are retained. The source still contains
+Markdown markers; visible text is suitable for display and text queries.
+When a new version arrives, selections based on old coordinates also
+need to be invalidated. Organizing these results together keeps display
+and interaction aligned.</p>
+<h2 id="executing-the-render-plan">Executing the Render Plan</h2>
+<p>When a view enters its drawing callback, it prepares the current
+canvas and calls <code>Graphics2D::paint(plan)</code>.
+<code>RenderPlanPainter</code> processes backgrounds, text, decorations,
+and attachments in command order. The platform implementation translates
+these operations to its native canvas.</p>
+<p>Required resources are checked before execution. If a font used by
+the plan is no longer valid, for example, this pass cannot continue
+drawing its old glyphs. Preflight produces no pixels and mounts no
+attachments. After it passes, the platform coordinates drawing and
+commits the result. This catches missing resources before drawing begins
+and reduces failures midway through a frame.</p>
+<p>Start with the two-line link above. Layout has selected the font and
+calculated each glyph position. During drawing, the platform obtains the
+glyph IDs and positions and draws them as planned. This is the
+<strong>retained-glyph drawing</strong> path: drawing uses the glyph
+data saved during layout.</p>
+<p>For an illustrative set of coordinates, let the paragraph origin be
+<code>(12, 80)</code> and the drawing position of “说” within it be
+<code>(0, 36)</code>. Its document position is then
+<code>(12, 116)</code>. If the whole document is drawn at target origin
+<code>(8, 10)</code>, one more offset gives the final position
+<code>(20, 126)</code>.</p>
+<p>Drawing performs only these coordinate conversions. The xOffset,
+advance, and baseline calculated in article 4 remain in use. Hit testing
+on the second line uses the same glyph bounds.</p>
+<p><strong>Glyph IDs</strong> must be bound to a font. Glyph 42 in font
+A has no necessary relationship to glyph 42 in font B. Saving only the
+family and size, then creating a similar-looking font later, may not
+reproduce the original glyphs.</p>
+<p>The plan therefore also carries <strong>font identity</strong> and
+<strong>font generation</strong>, which the backend uses to recover the
+actual resources:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>How existing glyphs are drawn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>iOS</td>
+<td>Recover the CTFont and draw through
+<code>CTFontDrawGlyphs</code></td>
+</tr>
+<tr>
+<td>Android API 31 and later</td>
+<td>Call <code>Canvas.drawGlyphs</code> when the font can be resolved
+and the capability is available</td>
+</tr>
+<tr>
+<td>Earlier Android versions</td>
+<td>Obtain outlines and draw paths at the established positions when
+capabilities and font formats support it; color glyphs and similar cases
+remain subject to backend limitations</td>
+</tr>
+</tbody>
+</table>
+<p>Code blocks also use the glyphs retained by layout, with the same
+basis for horizontal scrolling and soft wrapping. Highlighting assigns
+colors to these glyphs rather than asking the platform to remeasure each
+highlighted text segment. Drawing positions for Chinese, ligatures, and
+emoji can therefore match the geometry used for measurement and
+selection.</p>
+<p>The interface still supports direct text commands without retained
+glyph data. For commands that already contain glyph results, laying out
+the string again may position the glyphs differently from the geometry
+used for hit testing. If drawing such a command fails, the failure must
+be reported or retried according to resource state. Color emoji also
+require a backend capable of drawing the corresponding font format;
+glyph IDs and positions alone are insufficient.</p>
+<h2 id="cross-platform-consistency">Cross-Platform Consistency</h2>
+<p>Suppose iOS and Android both display <code>读 fi，שלום 123。</code>.
+If they use different system fonts, the <code>fi</code> ligature,
+Chinese advances, and fallback fonts can differ even with the same font
+size and width. Line counts and heights may differ as a result.</p>
+<p>For cross-platform tests, first fix the comparison conditions:</p>
+<table>
+<thead>
+<tr>
+<th>Comparison conditions</th>
+<th>What they can check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identical font resources, layout parameters, and capability
+settings</td>
+<td>Compare direction, line breaks, glyph geometry, sources, and
+interaction targets to locate implementation differences</td>
+</tr>
+<tr>
+<td>Each platform uses its system fonts</td>
+<td>Record actual fallback fonts and check shared rules, without
+directly requiring equal line counts and heights</td>
+</tr>
+<tr>
+<td>Identical fonts and glyph geometry, different drawing backends</td>
+<td>Check clipping, baselines, and glyph correctness while allowing
+pixel differences from antialiasing, hinting, and similar factors</td>
+</tr>
+</tbody>
+</table>
+<p>For example, slightly different text outlines in two screenshots may
+be a rasterization difference if line breaks, baselines, and link hits
+all correspond.</p>
+<p>Validation therefore has two stages: compare structure and geometry,
+then inspect screenshots and actual interactions. Screenshot-only
+comparisons can mistake font differences for algorithm errors;
+command-only comparisons can miss incorrect backend drawing, missing
+color glyphs, and native container clipping. Markline shares processing
+rules and the results they use, while final pixels also depend on
+platform fonts and drawing backends.</p>
+<h2 id="viewport-culling">Viewport Culling</h2>
+<p>Drawing can narrow its scope within the complete document. Suppose
+paragraphs 20 through 30 are on screen, and streaming input changes only
+paragraph 30.</p>
+<p>Drawing first filters commands by the viewport, temporarily skipping
+paragraphs 1 through 19. It then compares the old and new plans. If
+paragraphs 20 through 29 are unchanged and the platform retains reusable
+pixels, those pixels can remain while only the affected region of
+paragraph 30 is updated. This uses two separate ranges: the visible
+region and the dirty region.</p>
+<table>
+<thead>
+<tr>
+<th>Range</th>
+<th>Question it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complete document</td>
+<td>What content and geometry does this version contain?</td>
+</tr>
+<tr>
+<td>Visible region</td>
+<td>What content might currently appear on screen?</td>
+</tr>
+<tr>
+<td>Dirty region</td>
+<td>Which old pixels need clearing or redrawing?</td>
+</tr>
+</tbody>
+</table>
+<p>The dirty region must include both old and new positions. If a
+paragraph becomes shorter and only its new content is drawn, old text
+may remain at its former position.</p>
+<p>iOS uses partial invalidation and UIKit’s backing store. Android’s
+text transaction bitmap covers only the viewport. When conditions such
+as the viewport and canvas transform are compatible, it copies pixels
+from the previous commit, then clears and redraws the accumulated dirty
+region. Scrolling into a new region or changing overall conditions
+causes the relevant viewport to be redrawn.</p>
+<p>Drawing only the viewport reduces drawing work and bitmap memory, but
+filtering and comparison still traverse the commands. Native attachment
+mounting is handled separately, and partial redraws retain the
+document’s other attachments.</p>
+<p>Code blocks also have a fixed drawing layer. The body subplan scrolls
+with the horizontal container. The render plan builder generates a
+fixed-column plan from the same line-number commands, retaining their
+original y positions and baselines. The platform places this layer at
+the left edge of the viewport and clips the body to the remaining
+area.</p>
+<h2 id="damage-calculation">Damage Calculation</h2>
+<p>Suppose the first 100 layout units of a document are unchanged,
+followed by paragraphs A, B, and C, each originally 40 units high. New
+content adds a line to A, increasing its height to 60:</p>
+<table>
+<thead>
+<tr>
+<th>Paragraph</th>
+<th>Old vertical range</th>
+<th>New vertical range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>[100, 140)</code></td>
+<td><code>[100, 160)</code></td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>[140, 180)</code></td>
+<td><code>[160, 200)</code></td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>[180, 220)</code></td>
+<td><code>[200, 240)</code></td>
+</tr>
+</tbody>
+</table>
+<p>B and C contain the same text, but both drawing positions move down
+by 20. Redrawing only A leaves B and C at their old positions; drawing
+only the new positions can also leave old text behind. The dirty region
+therefore includes both old and new drawing bounds for changed
+commands.</p>
+<p><img src="/markline-principles/assets/en/05-damage-comparison.png"
+alt="Layout displacement and merged damage" decoding="async" loading="lazy"></p>
+<p>The current <code>RenderPlan::damageFrom()</code> compares old and
+new plans by command index. A command is skipped only when comparison
+conditions such as layout width and fonts match, and the commands at the
+same index have identical drawing information: type, position, text,
+color, glyph data, and so on. Otherwise, both its old and new drawing
+bounds are merged into the result. Added commands have only new bounds;
+removed commands have only old bounds.</p>
+<p>The figure uses logical paragraph rectangles for illustration; their
+union spans vertical positions 100 through 240. The implementation
+compares drawing commands and expands text drawing bounds to allow for
+glyph overhangs and combining marks. The return value of
+<code>damageFrom()</code> must be calculated from those actual
+bounds.</p>
+<p>The current implementation compares command sequences linearly and
+produces one rectangle enclosing the changes. An insertion in the middle
+of the sequence can cause a series of mismatches at subsequent indexes.
+Merging two distant changes can also include unchanged content between
+them. This calculation is simple, but its dirty region may be larger
+than necessary.</p>
+<p>The platform then intersects the dirty region with the current
+viewport and redraws only the affected area on screen. Without an old
+plan for comparison, iOS requests a redraw of the entire view. Android
+likewise redraws the current viewport if it has no reusable bitmap or if
+conditions such as viewport bounds or the canvas transform have
+changed.</p>
+<p>Changing a link URL while leaving text and styling unchanged may
+require no redraw, but event queries must switch to the new target.
+Changing only color requires redrawing the affected region, while
+usually preserving line breaks. This is another reason to track build,
+layout, and drawing costs separately.</p>
+<h2 id="horizontal-overflow">Horizontal Overflow</h2>
+<p>Suppose a table is 900 units wide and the document window is 320
+units wide. Layout retains the full column widths. During render plan
+generation, commands belonging to this horizontal host are separated
+into a subplan. Their coordinates are adjusted by subtracting the host
+origin, and the subplan enters a native scroll container.</p>
+<p>For example, a glyph in a cell originally has document x=220, and the
+host origin is x=20. Its position in the subplan is x=200. After
+scrolling horizontally by 100, it appears at x=100 within the window.
+Column widths and text wrapping remain unchanged; the viewport
+moves.</p>
+<p>The native content view provides a scroll range based on the full
+width of 900, while the drawing bitmap covers only the currently visible
+portion.</p>
+<p>The initial LTR offset is 0; RTL can start at
+<code>900 - 320 = 580</code>. The main canvas skips commands
+successfully mounted in the host. The table retains its document layout
+geometry while gaining native scrolling.</p>
+<p>After scrolling, gestures must convert window coordinates back to
+content coordinates, and selections need the reverse projection. The
+next article covers this.</p>
+<h2 id="image-resources">Image Resources</h2>
+<p>Article 3 calculated image placeholders. The platform passes each
+image request to the application’s image pipeline through
+<code>ImageDownloaderDelegate</code> on iOS or <code>IImageLoader</code>
+on Android. The loader handles networking, authentication, decoding, and
+image caching.</p>
+<p><img src="/markline-principles/assets/en/05-image-update.png"
+alt="Image resource updates and document relayout" decoding="async" loading="lazy"></p>
+<p>When an image returns successfully, the platform first returns to the
+main thread and checks whether this is still the current request and
+whether it has already completed. It then accepts the pixels and reports
+the intrinsic size. If that size changes, documents referencing the
+resource need relayout so subsequent paragraph positions and hit regions
+change accordingly.</p>
+<p>Updating the image view and recalculating the document layout are
+separate operations. The first lets the user see the image promptly; the
+second still requires checks before the asynchronous result is accepted.
+When an old request completes, its original view may have left the page,
+and the current document may have changed versions.</p>
+<p>For example, request A is still pending when the page switches to
+another document, and A returns later. Each loader request gets its own
+destination view. When the old request completes, it writes to that view
+rather than the one currently on screen. The stale callback is
+discarded, and its size is not published. A retry uses a new request
+generation.</p>
+<p>Download failures retain alternative text and a retry control.
+Tapping a loaded image dispatches a document event through the same
+event system used by other interactive content. On unmount or document
+replacement, the platform invalidates requests and calls the original
+loader’s optional cancellation interface. The host pipeline remains
+responsible for actually stopping downloads and decoding, and for
+clearing caches.</p>
+<h2 id="custom-tags">Custom Tags</h2>
+<p>To display an application tag such as
+<code>&lt;badge&gt;已完成&lt;/badge&gt;</code> (“completed”) as a native
+control, the engine needs its dimensions for layout and a native view
+for display.</p>
+<p>The streaming demo’s status badge has an overall size of 104×24, with
+centered text in a size-13 font. This example omits appearance settings
+such as colors and shows how the size calculation relates to view
+creation:</p>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><span class="line">param.allowedCustomHTMLTags = @[<span class="string">@&quot;badge&quot;</span>];</span><br><span class="line">param.generatefunc = ^CustomViewParam *(<span class="built_in">NSString</span> *name, <span class="built_in">NSDictionary</span> *attr) &#123;</span><br><span class="line">    <span class="keyword">if</span> (![name isEqualToString:<span class="string">@&quot;badge&quot;</span>]) <span class="keyword">return</span> <span class="literal">nil</span>;</span><br><span class="line">    CustomViewParam *custom = [[CustomViewParam alloc] init];</span><br><span class="line">    custom.layoutFunc = ^(<span class="built_in">NSDictionary</span> *info, <span class="type">double</span> *width, <span class="type">double</span> *height, <span class="type">double</span> *depth) &#123;</span><br><span class="line">        <span class="built_in">UIFont</span> *font = [<span class="built_in">UIFont</span> systemFontOfSize:<span class="number">13.0</span> weight:<span class="built_in">UIFontWeightMedium</span>];</span><br><span class="line">        *width = <span class="number">104.0</span>;</span><br><span class="line">        *height = (<span class="number">24.0</span> - ceil(font.lineHeight)) * <span class="number">0.5</span> + font.ascender;</span><br><span class="line">        *depth = <span class="number">24.0</span> - *height;</span><br><span class="line">    &#125;;</span><br><span class="line">    custom.renderFunc = ^<span class="built_in">UIView</span> *(<span class="built_in">NSDictionary</span> *info, <span class="type">double</span> width, <span class="type">double</span> height, <span class="type">double</span> depth) &#123;</span><br><span class="line">        <span class="built_in">UIFont</span> *font = [<span class="built_in">UIFont</span> systemFontOfSize:<span class="number">13.0</span> weight:<span class="built_in">UIFontWeightMedium</span>];</span><br><span class="line">        <span class="built_in">CGFloat</span> totalHeight = height + depth;</span><br><span class="line">        <span class="built_in">CGFloat</span> textHeight = ceil(font.lineHeight);</span><br><span class="line">        <span class="built_in">UIView</span> *badge = [[<span class="built_in">UIView</span> alloc] initWithFrame:<span class="built_in">CGRectMake</span>(<span class="number">0</span>, <span class="number">0</span>, width, totalHeight)];</span><br><span class="line">        <span class="built_in">UILabel</span> *label = [[<span class="built_in">UILabel</span> alloc] initWithFrame:<span class="built_in">CGRectMake</span>(<span class="number">0</span>, (totalHeight - textHeight) * <span class="number">0.5</span>, width, textHeight)];</span><br><span class="line">        label.font = font;</span><br><span class="line">        label.text = info[<span class="string">@&quot;content&quot;</span>] ?: <span class="string">@&quot;&quot;</span>;</span><br><span class="line">        label.textAlignment = <span class="built_in">NSTextAlignmentCenter</span>;</span><br><span class="line">        [badge addSubview:label];</span><br><span class="line">        <span class="keyword">return</span> badge;</span><br><span class="line">    &#125;;</span><br><span class="line">    <span class="keyword">return</span> custom;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<p>When the tag appears, the two callbacks take effect at these
+stages:</p>
+<ol type="1">
+<li>Parsing produces <code>&lt;badge&gt;</code> and its “已完成”
+content. The build side combines the children’s visible text into
+<code>content</code>.</li>
+<li>The size callback returns width, height above the baseline, and
+depth below it. The paragraph uses these values for line breaking and
+positioning the tag.</li>
+<li>When the platform needs to display the tag, it invokes the creation
+callback. The outer <code>UIView</code> uses <code>height + depth</code>
+as its total height. The <code>UILabel</code> inside is centered using
+the same font used to calculate the baseline.</li>
+</ol>
+<p><code>height</code> is the distance from the top of the tag to its
+baseline, as calculated in article 4. Using the same line height and top
+padding in the size and creation callbacks aligns the tag’s text with
+the body text.</p>
+<p>The actual UILabel is created lazily when the native view is accessed
+or positioned, then drawn and mounted on the main thread. Size
+calculation can therefore run with document construction on a background
+thread, while native view creation and mounting stay on the main
+thread.</p>
+<p>Android also uses <code>CustomViewParam</code> to provide separate
+size and creation callbacks, registering tags in the build parameters.
+The following prepares a badge in an Activity, 104dp wide and 24dp high
+overall, with a baseline calculated from its text:</p>
+<figure class="highlight kotlin"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">val</span> density = resources.displayMetrics.density</span><br><span class="line"><span class="keyword">val</span> textSizePx = <span class="number">13f</span> * resources.displayMetrics.scaledDensity</span><br><span class="line"><span class="keyword">val</span> badge = CustomViewParam(</span><br><span class="line">    layoutFunc = &#123;</span><br><span class="line">        <span class="keyword">val</span> metrics = Paint().apply &#123;</span><br><span class="line">            textSize = textSizePx</span><br><span class="line">            typeface = Typeface.DEFAULT</span><br><span class="line">        &#125;.fontMetricsInt</span><br><span class="line">        <span class="keyword">val</span> heightPx = (<span class="number">24f</span> * density).roundToInt()</span><br><span class="line">        <span class="keyword">val</span> baseline = ((heightPx - (metrics.descent - metrics.ascent)) / <span class="number">2</span> - metrics.ascent) / density.toDouble()</span><br><span class="line">        CustomViewSize(<span class="number">104.0</span>, baseline, <span class="number">24.0</span> - baseline)</span><br><span class="line">    &#125;,</span><br><span class="line">    renderFunc = &#123; context, attributes, _, _, _ -&gt;</span><br><span class="line">        TextView(context).apply &#123;</span><br><span class="line">            text = attributes[<span class="string">&quot;content&quot;</span>]</span><br><span class="line">            setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx)</span><br><span class="line">            typeface = Typeface.DEFAULT</span><br><span class="line">            includeFontPadding = <span class="literal">false</span></span><br><span class="line">            gravity = Gravity.CENTER</span><br><span class="line">            setPadding(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>)</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">)</span><br><span class="line"><span class="keyword">val</span> param = MarklineParam(</span><br><span class="line">    content = <span class="string">&quot;当前状态：&lt;badge&gt;已完成&lt;/badge&gt;&quot;</span>,</span><br><span class="line">    maxWidth = MLSize(<span class="number">320f</span>, TypedValue.COMPLEX_UNIT_DIP),</span><br><span class="line">    fontSize = MLSize(<span class="number">16f</span>, TypedValue.COMPLEX_UNIT_SP),</span><br><span class="line">    customViews = mapOf(<span class="string">&quot;badge&quot;</span> to badge)</span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+
+<p><code>CustomViewSize</code> dimensions here are in dp. Both callbacks
+use the same font and size, and determine the baseline from the
+vertically centered text position. The build thread executes
+<code>layoutFunc</code>, retaining only dimensions and a lightweight
+wrapper. The main thread executes <code>renderFunc</code> to create the
+<code>TextView</code> only when the attachment first appears. Dimensions
+passed to the creation callback have already been normalized; layout
+determines the mounting region. Application code needs neither an
+<code>IView</code> implementation nor another measurement pass during
+creation.</p>
+<p>Ordinary <code>buildDocument()</code> still runs synchronously on the
+calling thread; the host can place it on a worker thread. Streaming
+sessions build on their own work queues. The document retains these
+callbacks for background rebuilds after width or appearance changes.
+Multiple independent builds may invoke size callbacks concurrently, so
+mutable objects used inside them need to be independent. The older
+<code>registerViewGenerator()</code> remains compatible, but relayout of
+attachments using that interface still requires a host-provided
+handler.</p>
+<h2 id="platform-bridging">Platform Bridging</h2>
+<p>On iOS, Objective-C++ files can handle public parameters and call the
+C++ builder. <code>MarklineEngine</code> converts parameters into build
+configuration and wraps the completed result as a
+<code>MarklineDocument</code>. <code>MarklineView</code> obtains the
+main render plan from the document and directly calls
+<code>Graphics2D_iOS::paint</code> in its drawing callback. The canvas
+wraps CGContext, preflight, and native subview mounting transactions.
+Horizontal scroll containers use the same entry point. Android’s
+corresponding canvas wraps transaction commits and font-generation
+retries.</p>
+<p>Android connects through JNI:</p>
+<p><img src="/markline-principles/assets/en/05-android-bridge.png"
+alt="Android API and JNI bridge" decoding="async" loading="lazy"></p>
+<p>A Kotlin <code>Long</code> holds an opaque registry handle. JNI uses
+it to look up and acquire a shared pointer, retaining the C++ object for
+the duration of the operation. Closing the wrapper removes the
+corresponding handle.</p>
+<p>Platform string APIs use different index units. Source ranges in the
+document use UTF-8 byte offsets, while <code>NSString</code> ranges and
+Java/Kotlin string indexes count UTF-16 units. In <code>A中B</code>, for
+example, <code>B</code> starts at UTF-8 offset 4 and UTF-16 index 2.
+<code>UnicodePositionMap</code> converts between them at these interface
+boundaries. Ordinary glyph drawing already has IDs and positions, so it
+needs no further layout through platform strings. This also differs from
+the source mapping in article 4: encoding conversion handles different
+ways of counting the same text, while source mapping recovers the
+original Markdown.</p>
+<p>The canvas, scroll containers, and native controls all use the
+document’s layout coordinates. Article 6 follows the reverse path, from
+a touch point to the text or action at that position.</p>
+<h2 id="summary">Summary</h2>
+<p>After layout, the render plan records what to draw and where. The
+platform draws the glyphs and graphics and mounts native attachments.
+The document publishes matching layout and drawing results together, and
+hit testing uses positions from that same version. Image loading, custom
+native views, and horizontal containers each have their own lifecycle,
+but mounting still follows the document’s dimensions and
+coordinates.</p>
+<p>Reducing redraws requires considering both the visible region and
+changes between layouts. When an earlier block grows taller, later
+blocks may need redrawing even if they contain no new text. The next
+article follows this process in reverse: when a user taps or drags
+across an area on screen, how does Markline recover its text and
+semantic target?</p>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>If this article helped you, your support encourages me to keep writing.</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>Donate</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" WeChat Pay"/>
+        <p>WeChat Pay</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" Alipay"/>
+        <p>Alipay</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/painting/">How Markline Works (5): Render Plans and Platform Integration</a></span></p>
+  <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
+  <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-14 00:00</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/painting/" title="How Markline Works (5): Render Plans and Platform Integration">https://tsuijunxi.github.io/en/markline-principles/painting/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/painting/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">License:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">Attribution-NonCommercial-NoDerivatives 4.0 International</a> Please keep the original link and author when sharing.</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/en/tags/C++/" rel="tag"># C++</a>
+          
+            <a href="/en/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/en/tags/Markdown/" rel="tag"># Markdown</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/en/markline-principles/text-layout/" rel="next" title="How Markline Works (4): Cross-Platform Text Layout">
+                <i class="fa fa-chevron-left"></i> How Markline Works (4): Cross-Platform Text Layout
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+              <a href="/en/markline-principles/interaction/" rel="prev" title="How Markline Works (6): Hit Testing and Interaction">
+                How Markline Works (6): Hit Testing and Interaction <i class="fa fa-chevron-right"></i>
+              </a>
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            Table of Contents
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            Overview
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/en/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">posts</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/en/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">categories</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/en/tags/">
+                  <span class="site-state-item-count">32</span>
+                  <span class="site-state-item-name">tags</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/en/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/en/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#link-fragments-and-interaction-ownership"><span class="nav-number">2.</span> <span class="nav-text">Link Fragments and
+Interaction Ownership</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#document-publication"><span class="nav-number">3.</span> <span class="nav-text">Document Publication</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#executing-the-render-plan"><span class="nav-number">4.</span> <span class="nav-text">Executing the Render Plan</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#cross-platform-consistency"><span class="nav-number">5.</span> <span class="nav-text">Cross-Platform Consistency</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#viewport-culling"><span class="nav-number">6.</span> <span class="nav-text">Viewport Culling</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#damage-calculation"><span class="nav-number">7.</span> <span class="nav-text">Damage Calculation</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#horizontal-overflow"><span class="nav-number">8.</span> <span class="nav-text">Horizontal Overflow</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#image-resources"><span class="nav-number">9.</span> <span class="nav-text">Image Resources</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#custom-tags"><span class="nav-number">10.</span> <span class="nav-text">Custom Tags</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#platform-bridging"><span class="nav-number">11.</span> <span class="nav-text">Platform Bridging</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">12.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">Powered by <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a></div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">Theme &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

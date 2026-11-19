@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown" />
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<meta name="description" content="The previous article covered drawing layout results. Here we use that layout for links, selection, copying, search, and accessibility. Each interaction needs a mapping from scre...">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How Markline Works (6): Hit Testing and Interaction">
+<meta property="og:url" content="https://tsuijunxi.github.io/en/markline-principles/interaction/">
+<meta property="og:site_name" content="Lingyun&#39;s Blog">
+<meta property="og:description" content="The previous article covered drawing layout results. Here we use that layout for links, selection, copying, search, and accessibility. Each interaction needs a mapping from scre...">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-hit-test.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-selection.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-search-mapping.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-query-adoption.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-search-ios.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-summary-preview.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-overflow-coordinates.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-accessibility.png">
+<meta property="article:published_time" content="2026-11-16T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.772Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/06-hit-test.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/en/markline-principles/interaction/"},"headline":"How Markline Works (6): Hit Testing and Interaction","description":"The previous article covered drawing layout results. Here we use that layout for links, selection, copying, search, and accessibility. Each interaction needs a mapping from scre...","image":["https://tsuijunxi.github.io/markline-principles/covers/06-interaction.png"],"datePublished":"2026-11-16T16:00:00.000Z","dateModified":"2026-11-16T16:00:00.000Z","inLanguage":"en","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/en/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"Lingyun's Blog","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: 'Author'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/en/markline-principles/interaction/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/interaction/"/>
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/interaction/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/interaction/"/>
+  
+
+
+
+
+
+  <title>How Markline Works (6): Hit Testing and Interaction | Lingyun's Blog</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="en">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/en/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Lingyun's Blog</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <a href="/markline-principles/interaction/">中文</a>
+  
+  <span class="separator">/</span>
+  
+    <span class="active">EN</span>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/en/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            Home
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/en/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            Tags
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/en/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            Categories
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/en/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            Archives
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/en/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            Apps
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/en/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            About
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/en/markline-principles/interaction/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/06-interaction.png">
+    <meta itemprop="dateModified" content="2026-11-16T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Lingyun's Blog">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">How Markline Works (6): Hit Testing and Interaction</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">Posted on</span>
+              
+              <time title="Post created" itemprop="dateCreated datePublished" datetime="2026-11-17T00:00:00+08:00">
+                2026-11-17
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">In</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/en/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Words count in article&#58;</span>
+                
+                <span title="Words count in article">
+                  2.6k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">Reading time &asymp;</span>
+                
+                <span title="Reading time">
+                  9 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <a href="/markline-principles/interaction/">中文</a>
+          
+          
+            <span class="separator">/</span>
+            
+              <span class="active">English</span>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="background">Background</h2>
+<p>The previous article covered drawing layout results. Here we use that
+layout for links, selection, copying, search, and accessibility. Each
+interaction needs a mapping from screen coordinates to text or an
+interactive node.</p>
+<h2 id="link-events">Link Events</h2>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[<span class="string">读 **RenderTree** 的实现</span>](<span class="link">https://example.com/tree</span>)</span><br></pre></td></tr></table></figure>
+
+<p>When a user taps the bold word in this link (“read the RenderTree
+implementation”), hit testing finds an inner text fragment. The tap
+needs to activate the enclosing link.</p>
+<p>Suppose the finger lands on <code>Tree</code>. The touch point first
+locates the text fragment, then reads its link ownership. This ownership
+is passed in when inline content is generated, as described in article
+2. The code calls it the owner; here it points to the enclosing link. If
+no explicit owner exists, the lookup follows ancestors to find a valid
+interactive node.</p>
+<p><img src="/markline-principles/assets/en/06-hit-test.png"
+alt="Hit testing and semantic target resolution" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>The hit result ultimately points to the whole link. The event
+includes the URL, role, source range, and document version. The platform
+callback decides how to handle it: application code can open a page and
+return “handled,” or prevent the default action when navigation is
+disallowed. If the document changes during the callback, a version check
+also invalidates subsequent actions on the old target.</p>
+<p>The event retains the path from root to target to help explain
+nesting. This is currently structural information; it does not implement
+browser-style capture and bubbling.</p>
+<h2 id="text-selection">Text Selection</h2>
+<p>Consider the two lines below. The gesture starts at “解析器”
+(“parser”) on the first line and ends at “命中” (“hit”) on the
+second.</p>
+<p><img src="/markline-principles/assets/en/06-selection.png"
+alt="Logical selection and highlighting across lines" decoding="async" loading="lazy"></p>
+<p>Reading forward from the start in the figure, the selection extends
+to the end of the first line, then from the beginning of the next line
+through “命中.” Both “理解排版” (“understand layout”) toward the right
+of the first line and “检查” (“check”) toward the left of the second are
+within the continuous text range. A rectangle between the two touch
+points would miss those positions.</p>
+<p>To resolve the selection, Markline locates both touch points and
+expands them to the required text boundaries. Once the logical range is
+established, it collects the fragments belonging to that range on each
+line and generates separate highlight regions. Text order determines
+what is selected; positions within each line determine where highlights
+are drawn.</p>
+<p>This step in selection resolution can be simplified to:</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">const</span> <span class="keyword">auto</span> anchorRange = <span class="built_in">expandedRange</span>(units, anchorIndex, textIndex, granularity);</span><br><span class="line"><span class="type">const</span> <span class="keyword">auto</span> focusRange = <span class="built_in">expandedRange</span>(units, focusIndex, textIndex, granularity);</span><br><span class="line"><span class="type">const</span> <span class="type">size_t</span> first = std::<span class="built_in">min</span>(anchorRange.first, focusRange.first);</span><br><span class="line"><span class="type">const</span> <span class="type">size_t</span> last = std::<span class="built_in">max</span>(anchorRange.second, focusRange.second);</span><br><span class="line">result.backward = focusIndex &lt; anchorIndex;</span><br></pre></td></tr></table></figure>
+
+<p>The public gesture APIs use <code>Word</code> granularity, so a long
+press first expands to word boundaries. After establishing the logical
+range, the resolver collects text and calculates highlights and
+endpoints. Dragging backward changes the direction flag; the range
+remains stored in source order. Geometry comes primarily from clusters
+retained during shaping. Ligatures, combining marks, and emoji can all
+make character counts differ from glyph counts.</p>
+<p>Ordinary text uses this actual glyph geometry where available.
+Fragments without retained data use estimates based on graphemes and
+display weights. These estimates cannot precisely recover internal
+positions in ligatures and complex scripts, so they are not equivalent
+to actual shaped geometry.</p>
+<h2 id="gesture-state">Gesture State</h2>
+<p>Calculating rectangles solves only one step. A selection gesture also
+needs to retain its anchor, focus, and document version from the initial
+long press through dragging and release.</p>
+<p><code>SelectionController</code> manages state;
+<code>SelectionResolver</code> resolves geometry:</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Begin</td>
+<td>Establish a selection after hitting valid content</td>
+</tr>
+<tr>
+<td>Drag</td>
+<td>Resolve again using the new touch point</td>
+</tr>
+<tr>
+<td>End</td>
+<td>Retain the selection for menus and copying</td>
+</tr>
+<tr>
+<td>Select all</td>
+<td>Establish a selection from all selectable text in the document,
+including horizontal containers</td>
+</tr>
+<tr>
+<td>Cancel or document invalidation</td>
+<td>Clear the selection, highlights, and handles</td>
+</tr>
+</tbody>
+</table>
+<p>An isolated drag or release does not create a selection. When a new
+document arrives, old coordinates cannot automatically carry over, even
+if the two versions look similar. The selection controller checks the
+document version, and the platform clears the corresponding UI when
+replacing content.</p>
+<p>Select all establishes its range directly from the document’s
+retained selectable text units. The view provides APIs to select all,
+clear the selection, and retrieve selected text. Alongside the default
+menu, hosts can add actions such as translation or search. The callback
+obtains the selection text and clears the old selection before handing
+it to application code.</p>
+<h2 id="search-highlighting">Search Highlighting</h2>
+<p>Search can use these same text units. The source
+<code>**bold** &amp;amp; text</code> displays as
+<code>bold &amp; text</code>, and searching for the latter finds it.
+URLs and titles remain in metadata and do not participate in body-text
+matching.</p>
+<p>Unicode processing can change the length of the indexed text. A
+case-insensitive search for <code>strasse</code>, for example, can match
+<code>Straße</code>. Case folding expands <code>ß</code> to
+<code>ss</code>, but the result still needs to highlight the original
+single character. Search retains this correspondence and converts match
+positions back to the original text and glyphs.</p>
+<p><img src="/markline-principles/assets/en/06-search-mapping.png"
+alt="Mapping search text to glyph positions" decoding="async" loading="lazy"></p>
+<p>The two <code>s</code> characters in the figure map back together to
+the geometry of <code>ß</code>, and the returned matching text remains
+<code>Straße</code>. The platform uses a separate highlight layer,
+preserving any existing user selection. Search matches literal
+substrings without interpreting regular expressions. Case-sensitive
+matching also normalizes combining marks to a common canonical form;
+case-insensitive matching uses Unicode case folding, allowing
+<code>strasse</code> to match <code>Straße</code>. URLs, Markdown
+markers, and line numbers are excluded from body text, and text from
+separate table cells is not joined into a single match.</p>
+<p>Long-document searches can run in the background, with highlights
+applied on the main thread. A result can be stale even if it belongs to
+the current document. Suppose a user searches for “布局” (“layout”),
+then immediately changes it to “排版” (“typesetting”). Both queries read
+document D:</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Event</th>
+<th>Acceptance check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t0</td>
+<td>Issue “布局,” query version 11</td>
+<td>Capture document D and version 11</td>
+</tr>
+<tr>
+<td>t1</td>
+<td>Issue “排版,” query version 12</td>
+<td>Set the current query version to 12</td>
+</tr>
+<tr>
+<td>t2</td>
+<td>“排版” returns first</td>
+<td>D is still current and 12 is the latest query, so the result can be
+applied</td>
+</tr>
+<tr>
+<td>t3</td>
+<td>“布局” arrives late</td>
+<td>The document is unchanged, but 11 is stale and cannot overwrite
+“排版”</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/markline-principles/assets/en/06-query-adoption.png"
+alt="Checking both document identity and query version" decoding="async" loading="lazy"></p>
+<p>The query can also stay the same while the document changes. Suppose
+the keyword is still “排版”, but a narrower window replaces document D
+with relayout result E. D’s matching words may still be correct, but its
+old rectangles are no longer valid, so that result also cannot be
+applied.</p>
+<p><code>applySearchResults</code> checks which document produced the
+results. The host uses an increasing query number, or ticket, to track
+the latest input. Highlights update only after both checks pass.
+Canceling an old task reduces work, but late results still require
+checking. After document relayout, a new query is needed to obtain new
+rectangles.</p>
+<p>The iOS and Android sample apps have a “正文搜索” (“Body Search”)
+entry at the top right of the sample list. Queries run in the
+background, and results are applied on the main thread. Try changing the
+query quickly or toggling case sensitivity: the highlights should follow
+the latest input. The English capture below uses <code>Guide</code> to
+show matches in four kinds of content.</p>
+<p><img src="/markline-principles/assets/en/06-search-ios.png"
+alt="iOS search demo: Guide highlighted in a link, body text, a table, and code" decoding="async" loading="lazy"></p>
+<p>This screenshot comes from the search demo in the iOS simulator. The
+four occurrences of <code>Guide</code> are in a link, body text, a
+table, and a code block. Orange indicates the current match. The line
+numbers to the left of the code are excluded from the search text.</p>
+<h2 id="collapsed-previews">Collapsed Previews</h2>
+<p>A collapsed preview limits both display and interaction. If only
+three lines are visible, a screen reader should read only those lines,
+and hidden code-copy buttons should be inactive. Markline derives
+vertical line bands from the complete layout, merging styled fragments
+on the same line and keeping tall attachments intact.</p>
+<p>While collapsed, the view exposes the preview text and an expand
+action. The first tap expands the content and restores links, selection,
+and code actions. Parsing and layout still cover the full document; the
+preview changes what is visible and interactive.</p>
+<p>The host uses the view’s <code>displayHeight</code> to update the
+list-row height, including the visible body and any expand button. A
+width change can alter wrapping, so the view recalculates the preview
+range and height from the new layout.</p>
+<p><img src="/markline-principles/assets/en/06-summary-preview.png"
+alt="Preview and complete document" decoding="async" loading="lazy"></p>
+<h2 id="rtl-endpoints">RTL Endpoints</h2>
+<p>A line such as <code>API العربية ready</code> contains runs with
+different directions. Copying must retrieve text in logical order, while
+handles must sit on the correct visual edges.</p>
+<p>For an RTL cluster spanning x=100 to x=120, the logical start is the
+right edge at x=120 and the logical end is the left edge at x=100. LTR
+is the reverse:</p>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Logical start</th>
+<th>Logical end</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTR</td>
+<td>Left edge</td>
+<td>Right edge</td>
+</tr>
+<tr>
+<td>RTL</td>
+<td>Right edge</td>
+<td>Left edge</td>
+</tr>
+</tbody>
+</table>
+<p>Selection results therefore store endpoints, direction, and caret
+geometry separately. The platform uses them directly to position handles
+and determine the source position corresponding to each endpoint.</p>
+<p>Highlighting also merges adjacent regions by visual line and
+position, so it may appear as several pieces on screen. Copy order still
+comes from the logical range, independent of rectangle positions.</p>
+<h2 id="table-selection">Table Selection</h2>
+<p>Suppose three adjacent columns contain <code>RenderTree</code>,
+<code>callbacks</code>, and <code>click</code>. There are gaps between
+columns, but directly concatenating their text produces
+<code>RenderTreecallbacksclick</code>. A long press in the first column
+could easily treat all three as one word.</p>
+<p>Markline retains a structural identifier for the cell containing each
+selection unit. It inserts boundaries between cells when building the
+word-segmentation index, and <code>Word</code> expansion also checks
+cell ownership. A long press on a word therefore does not automatically
+extend into the next column.</p>
+<p>An explicit drag into another column can cross this boundary.
+Selection collects the logical range between the endpoints and inserts
+spaces between different structures when copying, producing
+<code>RenderTree callbacks</code>. The vertical bars in Markdown tables
+are syntax markers and are excluded.</p>
+<p>Copying produces readable plain text. A selection across rows and
+columns does not necessarily preserve the table as tab-separated values
+(TSV).</p>
+<h2 id="horizontal-scrolling-and-coordinate-projection">Horizontal
+Scrolling and Coordinate Projection</h2>
+<p>When a wide table scrolls inside a native host, its content
+coordinates stay fixed while the visible window moves over it. Touch
+points need the scroll offset added to recover document layout
+coordinates; selection drawing applies the reverse conversion.</p>
+<p>Suppose the host’s document x is 20, its horizontal offset is 200,
+and the touch point is 40 units from the window’s left edge:</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">documentX = 20 + 200 + 40 = 260</span><br></pre></td></tr></table></figure>
+
+<p><img src="/markline-principles/assets/en/06-overflow-coordinates.png"
+alt="Coordinate conversion for horizontal scrolling" decoding="async" loading="lazy"></p>
+<p>A selection at document x=260 projects into the view by subtracting
+200, giving x=60: the host origin of 20 plus the 40 units within the
+window. Android also converts between physical pixels and logical layout
+units using density.</p>
+<p>A selection can also leave its starting container. A user might
+long-press inside a wide table, drag right into columns currently out of
+view, then drag down into the body text after the table. Its endpoints
+then belong to different regions.</p>
+<p>While the finger remains near the original host’s vertical range, the
+platform maintains a stable projection and handles horizontal edge
+scrolling. After the finger leaves that range vertically, it locates the
+current host again or returns to body coordinates. Hit testing locates
+each endpoint separately, then selection logic collects content in
+source order.</p>
+<p>An ancestor scroll container handles vertical edge scrolling in the
+body. When the finger rests at the bottom of the viewport, the container
+keeps scrolling down, converting the finger’s viewport position back
+into a document position every frame. After the body moves up 40 units,
+the same finger position corresponds to a document y that is 40 units
+greater, allowing the selection to cover newly revealed text. Scrolling
+stops at a boundary or when the gesture ends; horizontal container
+offsets stay unchanged.</p>
+<p>Selection UI also needs to stay within the viewport. Menus are
+positioned using the current visible region to keep them on screen. The
+iOS magnifier captures only a small area near the finger, keeping
+screenshot overhead during dragging local.</p>
+<h2 id="code-highlighting-and-text-copying">Code Highlighting and Text
+Copying</h2>
+<p>Code highlighting converts Tree-sitter captures into tokens and
+per-line color ranges. Source positions still come from the code
+content, then map to document positions and enter the shared selection
+process.</p>
+<p>Line numbers are marked separately and excluded by selection
+resolution. Users copy the code without the line numbers on its
+left.</p>
+<p>A code block can also be copied without selecting it line by line.
+The published result retains the complete code body. The title-bar
+button or public API retrieves it by the current code-block identifier,
+regardless of horizontal scroll position. This body is text parsed by
+MD4C: inline tabs and blank lines are retained, leading tab indentation
+is normalized to spaces, and CRLF is normalized to LF. It is not a byte
+slice of the original message.</p>
+<p>The fixed line-number gutter also affects coordinate conversion and
+clipping. Body highlights are confined to the code content region. The
+fixed column on the left and optional title bar above handle their own
+hits; only touches within the body region continue mapping to code
+characters.</p>
+<p>Currently integrated languages include C, C++, JavaScript,
+TypeScript, Python, and JSON. Code lines are shaped first, then
+highlighting assigns colors to the corresponding fragments. Selection
+keeps using the same glyphs and source mapping. Ligatures crossing
+highlight boundaries retain their complete measurement results; color
+changes affect drawing only.</p>
+<h2 id="accessibility-semantics">Accessibility Semantics</h2>
+<p>Text drawn through <code>Canvas</code> or <code>CGContext</code> does
+not automatically become accessible to a screen reader. Markline
+extracts labels, roles, positions, and actions from the render snapshot,
+then maps them to platform accessibility nodes.</p>
+<p><img src="/markline-principles/assets/en/06-accessibility.png"
+alt="Accessibility semantics and event activation" decoding="async" loading="lazy"></p>
+<p>iOS uses <code>UIAccessibilityElement</code>; Android provides
+virtual nodes. Activating a link or task dispatches a document event
+with the same target resolution and version checks used for touch.</p>
+<p>A screen reader needs larger, coherent text groups than a drawing
+command does. For example, style changes and font fallback may split
+<code>Hello **bold** 中文</code> into many fragments, but a screen
+reader should read the continuous text <code>Hello bold 中文</code>. The
+snapshot merges consecutive ordinary text within the same paragraph in
+source order, preserving logical reading order for RTL. Links retain
+their action boundaries:
+<code>Before [说明](https://example.com) after.</code> produces three
+targets—preceding text, link, and following text—so the link can be
+activated separately.</p>
+<p>Heading levels, task checked states, and labels are stored
+separately. Code blocks provide their complete body, omitting spoken
+line numbers and avoiding repetition caused by soft wrapping. The
+platform adds code-copy buttons and failed-image retry buttons to the
+same reading list. They stay native controls on screen, with a single
+entry each in the accessibility reading order. For images without alt
+text, the URL is not used as a description. After document replacement,
+actions on old nodes are rejected: even when old and new links display
+identical text, their URLs and document versions may differ.</p>
+<p>Accessibility validation covers roles, actions, and actual spoken
+output. Concatenating all labels checks text content, while reading
+order for RTL, nested lists, and tables requires listening with a screen
+reader. Table row and column navigation remains incomplete on the
+current platforms.</p>
+<h2 id="summary">Summary</h2>
+<p>Tapping a link resolves a semantic target from a fragment. Dragging a
+selection determines a logical text range from touch points. Search maps
+matching text back to actual geometry. All use the text, source
+mappings, and positions retained during layout. Horizontal scrolling,
+RTL, and soft-wrapped code change the screen arrangement, while copying
+still follows the order of the text itself.</p>
+<p>Accessibility also needs to organize these fragments into targets
+suitable for reading and activation. For both touch and assistive
+technology, replacing the document invalidates its old geometry and
+actions. The final article discusses how these results update together
+as new content continues to arrive.</p>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>If this article helped you, your support encourages me to keep writing.</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>Donate</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" WeChat Pay"/>
+        <p>WeChat Pay</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" Alipay"/>
+        <p>Alipay</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/interaction/">How Markline Works (6): Hit Testing and Interaction</a></span></p>
+  <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
+  <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-17 00:00</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/interaction/" title="How Markline Works (6): Hit Testing and Interaction">https://tsuijunxi.github.io/en/markline-principles/interaction/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/interaction/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">License:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">Attribution-NonCommercial-NoDerivatives 4.0 International</a> Please keep the original link and author when sharing.</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/en/tags/C++/" rel="tag"># C++</a>
+          
+            <a href="/en/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/en/tags/Markdown/" rel="tag"># Markdown</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/en/markline-principles/painting/" rel="next" title="How Markline Works (5): Render Plans and Platform Integration">
+                <i class="fa fa-chevron-left"></i> How Markline Works (5): Render Plans and Platform Integration
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+              <a href="/en/markline-principles/streaming/" rel="prev" title="How Markline Works (7): Streaming Rendering">
+                How Markline Works (7): Streaming Rendering <i class="fa fa-chevron-right"></i>
+              </a>
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            Table of Contents
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            Overview
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/en/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">posts</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/en/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">categories</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/en/tags/">
+                  <span class="site-state-item-count">32</span>
+                  <span class="site-state-item-name">tags</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/en/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/en/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#link-events"><span class="nav-number">2.</span> <span class="nav-text">Link Events</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#text-selection"><span class="nav-number">3.</span> <span class="nav-text">Text Selection</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#gesture-state"><span class="nav-number">4.</span> <span class="nav-text">Gesture State</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#search-highlighting"><span class="nav-number">5.</span> <span class="nav-text">Search Highlighting</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#collapsed-previews"><span class="nav-number">6.</span> <span class="nav-text">Collapsed Previews</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#rtl-endpoints"><span class="nav-number">7.</span> <span class="nav-text">RTL Endpoints</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#table-selection"><span class="nav-number">8.</span> <span class="nav-text">Table Selection</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#horizontal-scrolling-and-coordinate-projection"><span class="nav-number">9.</span> <span class="nav-text">Horizontal
+Scrolling and Coordinate Projection</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#code-highlighting-and-text-copying"><span class="nav-number">10.</span> <span class="nav-text">Code Highlighting and Text
+Copying</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#accessibility-semantics"><span class="nav-number">11.</span> <span class="nav-text">Accessibility Semantics</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">12.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">Powered by <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a></div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">Theme &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

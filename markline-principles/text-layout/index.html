@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+<html class="theme-next gemini" lang="zh-Hans">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#222">
+<script>
+    (function(){
+        if(''){
+            if (prompt('请输入文章密码') !== ''){
+                alert('密码错误！');
+                history.back();
+            }
+        }
+    })();
+</script>
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  <link href="/lib/fancybox/source/jquery.fancybox.css?v=2.1.5" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+<link href="/lib/font-awesome/css/font-awesome.min.css?v=4.6.2" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=5.1.4.1" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=5.1.4.1">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=5.1.4.1">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=5.1.4.1" color="#222">
+
+
+
+
+
+  <meta name="keywords" content="C++,Markline,Markdown,渲染" />
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="description" content="上一篇讨论了块级布局，这一篇进入段落内部，介绍文字怎样经过字体选择、字形整形、换行和定位，得到可供绘制、点击与选择使用的结果。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Markline 原理（四）：跨平台文本排版系统">
+<meta property="og:url" content="https://tsuijunxi.github.io/markline-principles/text-layout/">
+<meta property="og:site_name" content="凌云的博客">
+<meta property="og:description" content="上一篇讨论了块级布局，这一篇进入段落内部，介绍文字怎样经过字体选择、字形整形、换行和定位，得到可供绘制、点击与选择使用的结果。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-paragraph-pipeline.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-cluster-mapping.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-line-breaking.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-bidi-order.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-baseline-attachments.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-source-coordinates.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-cache-ownership.png">
+<meta property="article:published_time" content="2026-11-11T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-18T16:48:59.735Z">
+<meta property="article:author" content="lingyun">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="Markdown">
+<meta property="article:tag" content="Markline">
+<meta property="article:tag" content="渲染">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-paragraph-pipeline.png">
+
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/markline-principles/text-layout/"},"headline":"Markline 原理（四）：跨平台文本排版系统","description":"上一篇讨论了块级布局，这一篇进入段落内部，介绍文字怎样经过字体选择、字形整形、换行和定位，得到可供绘制、点击与选择使用的结果。","image":["https://tsuijunxi.github.io/markline-principles/covers/04-text-layout.png"],"datePublished":"2026-11-11T16:00:00.000Z","dateModified":"2026-11-11T16:00:00.000Z","inLanguage":"zh-Hans","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"凌云的博客","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Gemini',
+    version: '5.1.4.1',
+    sidebar: {"position":"right","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: true,
+    tabs: true,
+    motion: {"enable":false,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    duoshuo: {
+      userId: '0',
+      author: '博主'
+    },
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+
+  <link rel="canonical" href="https://tsuijunxi.github.io/markline-principles/text-layout/"/>
+
+
+
+  
+  <link rel="alternate" hreflang="zh-Hans" href="https://tsuijunxi.github.io/markline-principles/text-layout/"/>
+  
+  <link rel="alternate" hreflang="en" href="https://tsuijunxi.github.io/en/markline-principles/text-layout/"/>
+  
+  
+  <link rel="alternate" hreflang="x-default" href="https://tsuijunxi.github.io/markline-principles/text-layout/"/>
+  
+
+
+
+
+
+  <title>Markline 原理（四）：跨平台文本排版系统 | 凌云的博客</title>
+  
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-Hans">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-right page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    
+    <div class="custom-logo-site-title">
+      <a href="/"  class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">凌云的博客</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+    <p class="site-subtitle" itemprop="description"></p>
+      
+<nav class="site-language-switch" aria-label="Site language">
+  
+    <span class="active">中文</span>
+  
+  <span class="separator">/</span>
+  
+    <a href="/en/markline-principles/text-layout/">EN</a>
+  
+</nav>
+
+  </div>
+
+  <div class="site-nav-toggle">
+    <button>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+<nav class="site-nav">
+  
+
+  
+    <ul id="menu" class="menu">
+      
+        
+        <li class="menu-item menu-item-home">
+          <a href="/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-home"></i> <br />
+            
+            首页
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-tags">
+          <a href="/tags/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />
+            
+            标签
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/categories/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-th"></i> <br />
+            
+            分类
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/archives/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />
+            
+            归档
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-apps">
+          <a href="/apps/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-mobile"></i> <br />
+            
+            作品
+          </a>
+        </li>
+      
+        
+        <li class="menu-item menu-item-about">
+          <a href="/about/" rel="section">
+            
+              <i class="menu-item-icon fa fa-fw fa-user"></i> <br />
+            
+            关于
+          </a>
+        </li>
+      
+
+      
+    </ul>
+  
+
+  
+</nav>
+ </div>
+    </header>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    
+    <link itemprop="mainEntityOfPage" href="https://tsuijunxi.github.io/markline-principles/text-layout/">
+    <meta itemprop="image" content="https://tsuijunxi.github.io/markline-principles/covers/04-text-layout.png">
+    <meta itemprop="dateModified" content="2026-11-11T16:00:00.000Z">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="lingyun">
+      <meta itemprop="description" content="">
+      <meta itemprop="image" content="/images/favicon.ico">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="凌云的博客">
+      <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
+        <meta itemprop="url" content="https://tsuijunxi.github.io/images/apple-touch-icon-next.png">
+      </span>
+    </span>
+    
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">Markline 原理（四）：跨平台文本排版系统</h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+              <time title="创建于" itemprop="dateCreated datePublished" datetime="2026-11-12T00:00:00+08:00">
+                2026-11-12
+              </time>
+            
+
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+              <span class="post-meta-item-text">分类于</span>
+              
+              
+              
+                  <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                    <a href="/categories/Markline/" itemprop="url" rel="index">
+                      <span itemprop="name">Markline</span>
+                    </a>
+                  </span>
+
+                  
+                  
+              
+            </span>
+          
+
+          
+            
+          
+
+          
+          
+
+          
+
+          
+            <div class="post-wordcount">
+              
+                
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-file-word-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">字数统计&#58;</span>
+                
+                <span title="字数统计">
+                  4.5k
+                </span>
+              
+
+              
+                <span class="post-meta-divider">|</span>
+              
+
+              
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-clock-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">阅读时长 &asymp;</span>
+                
+                <span title="阅读时长">
+                  16 mins.
+                </span>
+              
+            </div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        
+        <nav class="post-language-switch" aria-label="Article languages">
+          <i class="fa fa-language"></i>
+          
+            <span class="active">中文</span>
+          
+          
+            <span class="separator">/</span>
+            
+              <a href="/en/markline-principles/text-layout/">English</a>
+            
+          
+        </nav>
+      
+
+      
+      
+
+      
+        <h2 id="背景">背景</h2>
+<p>上一篇讨论了块级布局，这一篇进入段落内部，介绍文字怎样经过字体选择、字形整形、换行和定位，得到可供绘制、点击与选择使用的结果。</p>
+<p>一行能放多少文字，不能只按字符数估算：字体可能缺字，几个字母可能形成合字，同一行还可能包含不同的阅读方向。下面这段混排文字可以把这些问题串起来：</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">读 <span class="strong">**fi**</span>，שלום 123。</span><br></pre></td></tr></table></figure>
+
+<p>这段内容同时有中文、粗体
+<code>fi</code>、从右向左阅读的希伯来语，以及数字和标点。下文以它为主例，原文始终保持不变：<code>fi</code>
+是否形成合字取决于所选粗体字体和整形配置，换行与方向重排只改变显示位置。宽度、附件等问题另用简化数值说明。</p>
+<h2 id="段落输入输出">段落输入输出</h2>
+<p>解析器已经识别了粗体，段落收到的是文字和样式。为便于观察，先把输入合并展示成三段：</p>
+<table>
+<thead>
+<tr>
+<th>文字</th>
+<th>样式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>读 </code>，含末尾空格</td>
+<td>普通</td>
+</tr>
+<tr>
+<td><code>fi</code></td>
+<td>粗体</td>
+</tr>
+<tr>
+<td><code>，שלום 123。</code></td>
+<td>普通</td>
+</tr>
+</tbody>
+</table>
+<p>代码用 <code>InlineItem</code>
+保存这样的输入，同时带上文字来源。再给定字体、字号、行高和可用宽度，就可以开始计算。</p>
+<p>假设一段文字最后排成两行，每行高 20，忽略额外间距，段落高度便是
+40。父容器拿到这个高度，就知道下一块内容可以放在哪里。绘制还需要每个字形的位置，点击和选择还需要文字与原文的对应关系，这些也由同一次排版留下。</p>
+<p><img src="/markline-principles/assets/zh/04-paragraph-pipeline.png"
+alt="段落排版流程" decoding="async" loading="eager" fetchpriority="high"></p>
+<p>实际计算先分析整段的阅读方向，再完成字体回退与字形整形，按宽度确定行边界。每一行的内容确定后，再做视觉重排，计算基线、对齐和坐标。文字与原文的来源映射从输入开始保留，后续切分和定位时继续传递。</p>
+<p>图中沿用开头的混排文字，统一用启用连字的 Baskerville 粗体展示
+<code>fi</code>，并示意在希伯来语之后的空格处换行。这份字体只为解释合字而选用，不代表引擎固定使用它。整形后，断行和定位继续使用这份粗体字形；标出逻辑顺序时，只把希伯来语字符分开列出，避免预览工具提前重排。原文中的空格和
+<code>fi</code>
+两个字符始终保留，图中的换行也没有向原文插入换行符。下面先从字体看起，再逐步解释这些处理。</p>
+<h2 id="字体与字形">字体与字形</h2>
+<h3 id="实际字体">实际字体</h3>
+<p>给段落指定一个字体名后，还需要确认它是否包含要显示的文字。例如它能画
+<code>fi</code>
+和数字，却缺少希伯来语，系统就要为缺字的部分寻找另一份字体。这一步称为<strong>字体回退</strong>。</p>
+<p>同一行可能同时使用几份字体。字体回退模块负责组织这个过程，平台提供实际字体数据和字符覆盖信息。选定的字体会随结果保留下来，绘制时才能找回整形所用的字形。</p>
+<p>组合 emoji 还要一起考虑。例如带肤色的 <code>👍🏽</code>
+由多个码点组成，为每个部分随意找一份字体，可能把一个完整图形拆散。字体回退需要参考文字序列及其上下文。</p>
+<h3 id="字形整形">字形整形</h3>
+<p>字体确定后，把文字、字号、方向等交给
+<strong>HarfBuzz</strong>。字的轮廓由字体提供，HarfBuzz
+根据字体规则选择字形，并计算推进量和位置偏移。这个过程叫<strong>字形整形</strong>，英文是
+<strong>shaping</strong>。</p>
+<p>最直观的例子是
+<code>fi</code>。某些字体会将这两个字母画成一个合字；两个输入字母，最后只需要绘制一个形状。字体实际画出的这个形状就称为<strong>字形</strong>，每个字形在所属字体内有自己的编号。这个编号不能跨字体使用：字体
+A 的 42 号字形与字体 B 的 42
+号字形可能毫不相干。因此绘制结果必须同时保存实际字体、字形编号和位置；彩色
+emoji 也遵循这个要求，由支持彩色字形的平台后端画出。</p>
+<p>下面只取主例中的粗体
+<code>fi</code>，放大观察字符与字形的关系；独立输入的字节范围从 0
+开始，所以图中标为 <code>[0, 2)</code>。</p>
+<p><img src="/markline-principles/assets/zh/04-cluster-mapping.png"
+alt="粗体 fi 的字符、cluster 与字形映射" decoding="async" loading="lazy"></p>
+<p>图里的 <code>f</code> 和 <code>i</code>
+共同对应一个字形，实际是否合字取决于字体和整形配置。复制这段文字时，仍然需要取回
+<code>fi</code>，所以整形结果也保存字形对应哪段输入，这层关系称为
+cluster。</p>
+<p>除了“画哪个形状”，整形还要给出“画完向前走多远”。例如当前排版位置是
+x=30，某个字形要向左偏 1，它就画在 x=29；若它的推进量为
+12，下一个字形仍从 x=42 继续：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">glyphOriginX = penX + glyph.xOffset;</span><br><span class="line">penX += glyph.xAdvance;</span><br></pre></td></tr></table></figure>
+
+<p>推进量是给后续内容留的位置。斜体的笔画即使向左伸出，也可以保持原来的推进量，后面的文字便不会跟着笔画一起偏移。</p>
+<h2 id="换行规则">换行规则</h2>
+<p>接下来沿文字顺序累计宽度，决定一行可以放下多少内容。这里还需要允许断行的位置：<strong>英文单词、组合字符和标点都有各自的切分要求</strong>。</p>
+<p>Markline 使用 <code>libunibreak</code> 查找 Unicode
+断行机会，再结合完整字符和整形单元的边界决定是否可以切开。</p>
+<p>为了单独说明如何选择断点，这里暂用一组数值单元 A 到
+E。它们不对应主例中的某个具体字符，宽度也不是字体实测值。假设宽度分别为
+20、15、10、25、20，容器宽 60，C 后允许换行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">放入 A：累计 20</span><br><span class="line">放入 B：累计 35</span><br><span class="line">放入 C：累计 45，记住 C 后的断点</span><br><span class="line">尝试 D：累计 70，超过容器宽度</span><br></pre></td></tr></table></figure>
+
+<p>此时退回 C 后的断点，让 D 从下一行开始。于是第一行放 A、B、C，使用
+45；第二行放 D、E，也使用 45。</p>
+<p><img src="/markline-principles/assets/zh/04-line-breaking.png"
+alt="断行机会与行宽约束" decoding="async" loading="lazy"></p>
+<p>第一行剩下的 15 留空。即使 D
+有一部分能挤进来，也要先看这里是否允许拆分。</p>
+<p>长网址一直找不到合适断点时，可以在安全的整形单元边界紧急拆开；一个单元本身已经比容器宽，则允许它溢出，保留内部字形关系。当前采用这种顺序构行方式。</p>
+<h2 id="双向排版">双向排版</h2>
+<p>前面的文字已经分到各行，现在回到例子里的希伯来语。中文和拉丁字母通常从左向右读，希伯来语从右向左读，同一行里需要同时安排这两种方向。</p>
+<p>继续看主例
+<code>读 **fi**，שלום 123。</code>，沿用流程图中在希伯来语之后换行的示意。第一行包含“读”、粗体
+<code>fi</code>、逗号和希伯来语；第二行包含
+<code>123。</code>，不是另一段新增文字。</p>
+<p>希伯来语这个词在原文中的字符顺序为
+U+05E9、U+05DC、U+05D5、U+05DD。图中上排按这个逻辑顺序逐个标示，下排才按屏幕从左到右的位置排列。读这个词时，从它右侧的
+ש 开始向左读；复制仍取原来的逻辑顺序。</p>
+<p><img src="/markline-principles/assets/zh/04-bidi-order.png"
+alt="逻辑顺序与屏幕上的文字顺序" decoding="async" loading="lazy"></p>
+<p>Markline 使用 <strong><a
+href="https://github.com/fribidi/fribidi">FriBidi</a></strong>
+处理方向。它在整形前先分析完整段落，给文字记录方向层级；断行完成后，再利用这些信息安排每一行的屏幕顺序。数字、空格和标点的位置也依赖这份上下文。即使
+<code>123</code> 处于希伯来语旁边，数字内部仍保持 <code>123</code>。</p>
+<p>排版器按得到的屏幕顺序摆放整形单元，保留各自内部的字形关系。若窗口变窄使文字落入不同行，就分别计算新行的排列。</p>
+<p>知道屏幕顺序后，从行左端依次累加宽度，就得到横坐标。例如三个单元宽为
+20、15、10，起点依次为 0、20、35，整行内容宽 45。</p>
+<p>如果容器宽 60，还剩 15 的空白，对齐方式决定这段空白放在哪里：</p>
+<table>
+<thead>
+<tr>
+<th>对齐方式</th>
+<th style="text-align: right;">整行向右移动多少</th>
+<th>内容覆盖范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>左对齐</td>
+<td style="text-align: right;">0</td>
+<td><code>[0, 45)</code></td>
+</tr>
+<tr>
+<td>居中</td>
+<td style="text-align: right;">7.5</td>
+<td><code>[7.5, 52.5)</code></td>
+</tr>
+<tr>
+<td>右对齐</td>
+<td style="text-align: right;">15</td>
+<td><code>[15, 60)</code></td>
+</tr>
+</tbody>
+</table>
+<p>右对齐时，三个起点统一加 15，变成
+15、35、50，字形之间的距离保持不变。“自然对齐”则按段落基础方向选择左右：从左向右的段落靠左，从右向左的段落靠右。</p>
+<h2 id="基线对齐">基线对齐</h2>
+<p>文字的横坐标确定后，还要确定上下位置。大小不同的字直接对齐顶部，往往看起来不在同一行，所以需要一条共同的<strong>基线</strong>，也就是
+baseline。</p>
+<p>每个文字或附件分别报告基线上方和下方需要多少空间。一行取所有内容的上方最大值，再加下方最大值，便能容纳这一行。</p>
+<p>文字所需的上下空间优先取自实际整形字体的度量，再结合设置的行高调整；缺少有效度量时，才使用行高比例作为兜底。不同字体的上升、下降距离各有差异，基线位置也随实际度量确定。</p>
+<p>下面另用一组度量数值解释附件怎样影响行高，不将它们当作主例的实测结果。假设正文行高
+20，基线上方占 16、下方占 4。加入一个标签，它需要基线上方 24、下方
+3，整行就变成：</p>
+<table>
+<thead>
+<tr>
+<th>内容</th>
+<th style="text-align: right;">基线上方</th>
+<th style="text-align: right;">基线下方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正文</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>标签</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td>整行取最大值</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/markline-principles/assets/zh/04-baseline-attachments.png"
+alt="行框基线与附件高度" decoding="async" loading="lazy"></p>
+<p>图中右侧用图片附件示意相同的上下空间需求，整行高为
+<code>24 + 4 = 28</code>。附件从行顶开始，正文则向下放
+8，让自己的基线与附件的布局基线重合。下一行从这行底部继续排，附件就不会压住后面的文字。</p>
+<p>如果标签里还有 UILabel 或
+TextView，需要把内部文字的基线一起考虑进去。例如标签总高
+24，内部文字框高 16，垂直居中后顶部留白为 4；若字体的基线距文字框顶部
+12，标签内部基线就在 <code>4 + 12 = 16</code>
+的位置。这些数字用于解释计算方式。</p>
+<p>于是标签应向排版器报告：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">基线上方 height = 16</span><br><span class="line">基线下方 depth = 24 - 16 = 8</span><br><span class="line">控件总高 = height + depth = 24</span><br></pre></td></tr></table></figure>
+
+<p>段落把标签内部 y=16
+的位置与正文基线对齐，里面的字就能与正文贴齐。若误报为
+<code>height=24, depth=0</code>，贴到基线上的就变成标签底边，内部文字会偏高。</p>
+<p>流式 Demo
+的状态标签采用相同方法，实际数值从字体取得。第五篇会把这份尺寸计算接到原生
+View
+的创建上。图片也以附件形式参与断行和行高计算，像素由平台绘制；上下角标则通过缩小字号、调整基线位置参与同一行。</p>
+<h2 id="来源映射">来源映射</h2>
+<p>来源映射从段落输入时就随文字保留，经过整形、切分和断行继续传递。现在文字已经有了可以绘制的位置，可以沿这份映射回到原文，供点击、选择和源码定位使用。</p>
+<h3 id="三种位置">三种位置</h3>
+<p>仍看开头的粗体 <code>fi</code>。下面都从 0 开始，按 UTF-8
+字节计数，范围采用左闭右开区间：</p>
+<table>
+<thead>
+<tr>
+<th>所在文本</th>
+<th><code>fi</code> 的字节范围</th>
+<th>起点怎样得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>源码 <code>读 **fi**，שלום 123。</code></td>
+<td><code>[6, 8)</code></td>
+<td>“读”占 3 字节，空格占 1，两个星号占 2</td>
+</tr>
+<tr>
+<td>显示文本 <code>读 fi，שלום 123。</code></td>
+<td><code>[4, 6)</code></td>
+<td>去掉星号，前面只剩“读”和空格</td>
+</tr>
+<tr>
+<td>假设单独送去整形的 <code>fi</code></td>
+<td><code>[0, 2)</code></td>
+<td>这份输入从 <code>f</code> 开始</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/markline-principles/assets/zh/04-source-coordinates.png"
+alt="源码、段落与整形输入坐标" decoding="async" loading="lazy"></p>
+<p>图里三处 <code>fi</code>
+都对应同一段文字，只是所在字符串不同。即使它最后成为一个合字，也可以沿着这些映射找到源码的
+<code>[6, 8)</code>。显示时去掉的星号，没有让来源关系丢失。</p>
+<p>实体也要记录这种关系。源码 <code>A&amp;amp;B</code> 显示为
+<code>A&amp;B</code>，其中可见的 <code>&amp;</code> 对应源码里的整个
+<code>&amp;amp;</code>。复制时返回
+<code>&amp;</code>，源码定位则找到完整实体。文字换行、切换字体之后，这份关系仍随片段保留。</p>
+<h3 id="字符的切分边界">字符的切分边界</h3>
+<p>来源范围还要落在合适的文字边界上。Unicode
+为文字或符号分配的编号叫<strong>码点</strong>，UTF-8
+将码点编码为字节。例如“中”是一个码点，编码后占三个字节，截取时要保留完整的三个字节。</p>
+<p>有些看起来完整的字符由多个码点组成。<code>é</code> 可以由字母
+<code>e</code> 加组合重音符构成；带肤色的 <code>👍🏽</code>
+由拇指加肤色修饰符构成。选择时只截到一部分，文字就会被拆散。</p>
+<p>Unicode
+的扩展字素簇分段规则，用来将通常应当一起处理的码点归为一组。这里简称<strong>字素</strong>，可以先理解为用户眼中的一个完整字符单位：</p>
+<table>
+<thead>
+<tr>
+<th>显示内容</th>
+<th style="text-align: right;">码点数</th>
+<th style="text-align: right;">字素数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>中</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>é</code>，由字母加重音符构成</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>👍🏽</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>fi</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p><code>fi</code>
+仍有两个字素，即使字体将它们画成一个合字。字素描述文字怎样分组，cluster
+记录这次整形怎样把文字对应到字形，断行和选择要同时照顾这两层关系。</p>
+<p>组合音标还有一个容易忽略的细节：重音符可能不增加横向宽度，仍要保留在文字单元中。对
+<code>é</code> 做搜索或逐步展示时，应把 <code>e</code>
+和重音符一起处理；若把所有零宽片段都当成空内容丢掉，后面读到的就只剩
+<code>e</code>。</p>
+<h2 id="排版复用">排版复用</h2>
+<p>完成这些计算后，段落保存各行的宽高、基线，以及行内文字和附件的位置。代码中，整段是
+<code>ParagraphFrame</code>，行是 <code>LineFrame</code>，行内单元是
+<code>InlineFrame</code>。</p>
+<p>假设段落放在文档 <code>(12, 80)</code>，某片段的局部
+x=30、baseline=16，那么文档中的绘制基线原点就是
+<code>(42, 96)</code>。后续生成渲染快照和绘制计划时，继续使用这次选择的字体、字形、位置和来源。用户看到的字与点击、选择查询到的位置，就有了共同依据。</p>
+<p>代码把这次计算称为“段落事务”：从确定的输入得到完整结果，确认字体资源仍有效后，再交给文档构建流程。</p>
+<h3 id="复用">复用</h3>
+<p>同一段文字在相同字体和宽度下再次构建，先前的字形和行框可以尝试复用。窗口变窄后，字体数据或整形结果仍可能有用，但行要按新宽度重新组织。</p>
+<table>
+<thead>
+<tr>
+<th>缓存内容</th>
+<th>主要减少的工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>字体数据与覆盖信息</td>
+<td>重复读取字体、查找缺字</td>
+</tr>
+<tr>
+<td>整形结果</td>
+<td>相同条件下重复生成字形</td>
+</tr>
+<tr>
+<td>段落结果</td>
+<td>相同条件下重复计算字形与行框</td>
+</tr>
+<tr>
+<td>稳定段落的片段与只读字形</td>
+<td>满足条件时重复生成文档片段</td>
+</tr>
+</tbody>
+</table>
+<p>例如一段文字排成 50
+行，整段方向分析只需准备一次，各行再读取相应部分；计算行宽时，也可以累计新增单元的推进量。这些工作都不必随着每次试排从头做起。</p>
+<h3 id="缓存">缓存</h3>
+<p>共享结果还要考虑内存。假设缓存和屏幕上的文档同时引用一份字形数据，缓存淘汰条目后，文档仍然需要它来绘制，这份数据便继续存活。</p>
+<p><img src="/markline-principles/assets/zh/04-cache-ownership.png"
+alt="缓存逐出与文档持有的资源" decoding="async" loading="lazy"></p>
+<p>图中右侧，缓存已移除引用，文档 A
+还在使用这份数据。等文档和其他在途任务都不再引用它，资源才能释放。所以缓存条目减少后，进程内存未必立刻下降。复用收益和资源存活时间要一起观察：缓存统计只能说明缓存持有多少，仍被文档引用的数据也会占用内存。测量时还要区分首次整形、缓存命中和重复绘制，避免把预热收益混进算法改进。</p>
+<h2 id="实现边界">实现边界</h2>
+<p>这条主链处理了普通段落的字体、换行、混排和附件。实际使用时，还有几个会影响画面的取舍：</p>
+<ul>
+<li>字体度量描述排版所需空间，实际墨迹仍可能外伸。检查裁剪时，需要同时看行框和字形的绘制边界。</li>
+<li>当前没有独立展开 Justified 的空格分配，也没有在换行后针对行边缘重新
+shaping；复杂书写系统需结合实际字体检查。</li>
+<li>横向代码行与软换行代码行都使用段落排版和保留的字形结果。关闭自动换行，只改变行的组织方式，字体整形仍照常进行。</li>
+<li>两端使用不同系统字体时，字形、宽度和行数都可能不同。第五篇继续说明平台怎样绘制这份结果，以及怎样比较差异。</li>
+</ul>
+<h2 id="总结">总结</h2>
+<p>一段文字从输入到行框，要经过字体选择、字形整形、断行和逐行方向重排。最终留下的既有字体、字形和位置，也有它们与逻辑文字、Markdown
+原文的对应关系。连字、组合字符和双向文字之所以需要这些处理，是因为屏幕上的形状与输入字符并不总是一一对应。</p>
+<p>这份排版结果会继续用于绘制、命中和选择。复用可以省下重复计算，但必须核对字体、宽度等条件，并保留仍在使用的资源。下一篇就从这些已经确定的字形与位置出发，把它们交给平台画出来。</p>
+
+      
+    </div>
+    
+    
+    
+
+    
+      <div>
+        <div>
+    
+        <div style="text-align:center;color: #ccc;font-size:14px;">-------------本文结束 感谢您的阅读-------------</div>
+    
+</div>
+
+      </div>
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>坚持原创技术分享，您的支持将鼓励我继续创作！</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt=" 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt=" 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        
+
+
+<div class="my_post_copyright">
+  <p><span class="copyright-label">本文标题:</span><span class="copyright-value"><a href="/markline-principles/text-layout/">Markline 原理（四）：跨平台文本排版系统</a></span></p>
+  <p><span class="copyright-label">文章作者:</span><span class="copyright-value"><a href="/" title="访问 lingyun 的个人博客">lingyun</a></span></p>
+  <p><span class="copyright-label">发布时间:</span><span class="copyright-value">2026年11月12日 - 00:11</span></p>
+  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月19日 - 00:11</span></p>
+  <p><span class="copyright-label">原始链接:</span><span class="copyright-value"><a href="/markline-principles/text-layout/" title="Markline 原理（四）：跨平台文本排版系统">https://tsuijunxi.github.io/markline-principles/text-layout/</a>
+    <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/markline-principles/text-layout/" data-copy-success="复制成功" title="点击复制文章链接" aria-label="复制文章链接"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
+  </p>
+  <p><span class="copyright-label">许可协议:</span><span class="copyright-value"><i class="fa fa-creative-commons"></i> <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" title="Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)">署名-非商业性使用-禁止演绎 4.0 国际</a> 转载请保留原文链接及作者。</span></p>  
+</div>
+<script>
+(function(script) {
+  var container = script.previousElementSibling;
+  var trigger = container && container.querySelector('.copy-path');
+  if (!trigger) return;
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied ? Promise.resolve() : Promise.reject();
+  }
+
+  trigger.addEventListener('click', function() {
+    var text = trigger.getAttribute('data-copy-text');
+    var operation = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(text)
+      : fallbackCopy(text);
+
+    operation.then(function() {
+      trigger.classList.add('is-copied');
+      window.setTimeout(function() {
+        trigger.classList.remove('is-copied');
+      }, 1600);
+    }).catch(function() {});
+  });
+})(document.currentScript);
+</script>
+
+
+      </div>
+    
+
+    
+
+    <footer class="post-footer">
+      
+      
+        <div class="post-tags">
+          
+            <a href="/tags/C/" rel="tag"># C++</a>
+          
+            <a href="/tags/Markline/" rel="tag"># Markline</a>
+          
+            <a href="/tags/Markdown/" rel="tag"># Markdown</a>
+          
+            <a href="/tags/%E6%B8%B2%E6%9F%93/" rel="tag"># 渲染</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+      
+      
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/markline-principles/render-object/" rel="next" title="Markline 原理（三）：布局对象与块级排版">
+                <i class="fa fa-chevron-left"></i> Markline 原理（三）：布局对象与块级排版
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+              <a href="/markline-principles/painting/" rel="prev" title="Markline 原理（五）：绘制计划与平台适配">
+                Markline 原理（五）：绘制计划与平台适配 <i class="fa fa-chevron-right"></i>
+              </a>
+            
+          </div>
+        </div>
+      
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+
+    <div class="post-spread">
+      
+    </div>
+  </div>
+
+
+          </div>
+          
+
+
+          
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/favicon.ico"
+                alt="lingyun" />
+            
+              <p class="site-author-name" itemprop="name">lingyun</p>
+              <p class="site-description motion-element" itemprop="description"></p>
+          </div>
+
+          <nav class="site-state motion-element">
+
+            
+            
+            
+
+            
+              <div class="site-state-item site-state-posts">
+              
+                <a href="/archives/">
+              
+                  <span class="site-state-item-count">46</span>
+                  <span class="site-state-item-name">日志</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-categories">
+                <a href="/categories/">
+                  <span class="site-state-item-count">14</span>
+                  <span class="site-state-item-name">分类</span>
+                </a>
+              </div>
+            
+
+            
+              
+              
+              <div class="site-state-item site-state-tags">
+                <a href="/tags/">
+                  <span class="site-state-item-count">38</span>
+                  <span class="site-state-item-name">标签</span>
+                </a>
+              </div>
+            
+
+          </nav>
+
+          
+
+          
+
+          
+          
+
+          
+          
+
+          
+<div class="sidebar-app-card motion-element">
+  <a class="sidebar-app-card-link" href="/apps/" style="display:flex;align-items:center;gap:10px;text-decoration:none;border-bottom:1px solid #eee;">
+    <span class="sidebar-app-card-icon" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:6px;">
+      <img src="/apps/lesori.png" alt="Lensori" width="32" height="32" style="display:block;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:cover;border-radius:6px;">
+    </span>
+    <span class="sidebar-app-card-body">
+      <span class="sidebar-app-card-title">Lensori</span>
+      <span class="sidebar-app-card-desc">Search your photos by meaning.</span>
+    </span>
+  </a>
+</div>
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%83%8C%E6%99%AF"><span class="nav-number">1.</span> <span class="nav-text">背景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%AE%B5%E8%90%BD%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA"><span class="nav-number">2.</span> <span class="nav-text">段落输入输出</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AD%97%E4%BD%93%E4%B8%8E%E5%AD%97%E5%BD%A2"><span class="nav-number">3.</span> <span class="nav-text">字体与字形</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%9E%E9%99%85%E5%AD%97%E4%BD%93"><span class="nav-number">3.1.</span> <span class="nav-text">实际字体</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AD%97%E5%BD%A2%E6%95%B4%E5%BD%A2"><span class="nav-number">3.2.</span> <span class="nav-text">字形整形</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8D%A2%E8%A1%8C%E8%A7%84%E5%88%99"><span class="nav-number">4.</span> <span class="nav-text">换行规则</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%8C%E5%90%91%E6%8E%92%E7%89%88"><span class="nav-number">5.</span> <span class="nav-text">双向排版</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9F%BA%E7%BA%BF%E5%AF%B9%E9%BD%90"><span class="nav-number">6.</span> <span class="nav-text">基线对齐</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%9D%A5%E6%BA%90%E6%98%A0%E5%B0%84"><span class="nav-number">7.</span> <span class="nav-text">来源映射</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%89%E7%A7%8D%E4%BD%8D%E7%BD%AE"><span class="nav-number">7.1.</span> <span class="nav-text">三种位置</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AD%97%E7%AC%A6%E7%9A%84%E5%88%87%E5%88%86%E8%BE%B9%E7%95%8C"><span class="nav-number">7.2.</span> <span class="nav-text">字符的切分边界</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8E%92%E7%89%88%E5%A4%8D%E7%94%A8"><span class="nav-number">8.</span> <span class="nav-text">排版复用</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%A4%8D%E7%94%A8"><span class="nav-number">8.1.</span> <span class="nav-text">复用</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BC%93%E5%AD%98"><span class="nav-number">8.2.</span> <span class="nav-text">缓存</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%9E%E7%8E%B0%E8%BE%B9%E7%95%8C"><span class="nav-number">9.</span> <span class="nav-text">实现边界</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">10.</span> <span class="nav-text">总结</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <script defer src="https://events.vercount.one/js"></script>
+<div class="copyright">&copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lingyun</span>
+
+  
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-area-chart"></i>
+    </span>
+    
+      <span class="post-meta-item-text">Site words total count&#58;</span>
+    
+    <span title="Site words total count">160k</span>
+
+  <div class="powered-by" id="site-visit-stats">
+    <i class="fa fa-user-md"></i>
+    <span>
+      本站总访问量 <span id="vercount_value_site_pv">--</span> 次
+    </span>|
+    <i class="fa fa-eye-md"></i>
+    <span>
+      本站访客数 <span id="vercount_value_site_uv">--</span> 人
+    </span>
+  </div>
+  <script>
+    (function () {
+      var stats = document.getElementById('site-visit-stats');
+      var pv = document.getElementById('vercount_value_site_pv');
+      var uv = document.getElementById('vercount_value_site_uv');
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts += 1;
+        var ready = pv && uv && /^\d[\d,]*$/.test(pv.textContent) && /^\d[\d,]*$/.test(uv.textContent);
+        if (ready) {
+          clearInterval(timer);
+          return;
+        }
+        if (attempts >= 40) {
+          clearInterval(timer);
+          stats.textContent = '访问统计暂不可用';
+        }
+      }, 250);
+    })();
+  </script>
+  
+</div>
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 &mdash; <a class="theme-link" target="_blank" href="https://github.com/iissnan/hexo-theme-next">NexT.Gemini</a> v5.1.4.1</div>
+
+
+
+
+        
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=2.1.3"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fastclick/lib/fastclick.min.js?v=1.0.6"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery_lazyload/jquery.lazyload.js?v=1.9.7"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/velocity/velocity.ui.min.js?v=1.2.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="/lib/fancybox/source/jquery.fancybox.pack.js?v=2.1.5"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=5.1.4.1"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=5.1.4.1"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=5.1.4.1"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=5.1.4.1"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=5.1.4.1"></script>
+
+
+
+  
+
+
+  
+
+
+
+
+	
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+<script>
+(function(){
+    var bp = document.createElement('script');
+    var curProtocol = window.location.protocol.split(':')[0];
+    if (curProtocol === 'https') {
+        bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';        
+    }
+    else {
+        bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+    }
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(bp, s);
+})();
+</script>
+
+
+  
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>
