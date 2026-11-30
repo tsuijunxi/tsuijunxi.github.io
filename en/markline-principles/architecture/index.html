@@ -95,17 +95,17 @@
   
 
 
-<meta name="description" content="Markdown is now common in AI chat interfaces, where a response arrives a little at a time. The renderer has to parse and lay out that growing response, keep the interface respon...">
+<meta name="description" content="As AI chat and generative applications develop, Markdown is evolving from a static document format into a format for continuously generated, interactive content within applicati...">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How Markline Works (1): Design Goals and Architecture">
 <meta property="og:url" content="https://tsuijunxi.github.io/en/markline-principles/architecture/">
 <meta property="og:site_name" content="Lingyun&#39;s Blog">
-<meta property="og:description" content="Markdown is now common in AI chat interfaces, where a response arrives a little at a time. The renderer has to parse and lay out that growing response, keep the interface respon...">
+<meta property="og:description" content="As AI chat and generative applications develop, Markdown is evolving from a static document format into a format for continuously generated, interactive content within applicati...">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/markline-architecture.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/01-document-flow.png">
 <meta property="article:published_time" content="2026-11-07T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-18T16:48:59.673Z">
+<meta property="article:modified_time" content="2026-11-30T15:21:27.361Z">
 <meta property="article:author" content="lingyun">
 <meta property="article:tag" content="C++">
 <meta property="article:tag" content="Markdown">
@@ -114,7 +114,7 @@
 <meta name="twitter:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/markline-architecture.png">
 
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/en/markline-principles/architecture/"},"headline":"How Markline Works (1): Design Goals and Architecture","description":"Markdown is now common in AI chat interfaces, where a response arrives a little at a time. The renderer has to parse and lay out that growing response, keep the interface respon...","image":["https://tsuijunxi.github.io/markline-principles/covers/01-architecture.png"],"datePublished":"2026-11-07T16:00:00.000Z","dateModified":"2026-11-07T16:00:00.000Z","inLanguage":"en","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/en/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"Lingyun's Blog","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://tsuijunxi.github.io/en/markline-principles/architecture/"},"headline":"How Markline Works (1): Design Goals and Architecture","description":"As AI chat and generative applications develop, Markdown is evolving from a static document format into a format for continuously generated, interactive content within applicati...","image":["https://tsuijunxi.github.io/markline-principles/covers/01-architecture.png"],"datePublished":"2026-11-07T16:00:00.000Z","dateModified":"2026-11-07T16:00:00.000Z","inLanguage":"en","author":{"@type":"Person","name":"Lingyun","alternateName":"凌云","url":"https://tsuijunxi.github.io/en/about/","sameAs":["https://github.com/tsuijunxi"]},"publisher":{"@type":"Organization","name":"Lingyun's Blog","logo":{"@type":"ImageObject","url":"https://tsuijunxi.github.io/images/apple-touch-icon-next.png"}}}</script>
 
 
 
@@ -523,7 +523,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">Words count in article&#58;</span>
                 
                 <span title="Words count in article">
-                  1.4k
+                  1.6k
                 </span>
               
 
@@ -539,7 +539,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">Reading time &asymp;</span>
                 
                 <span title="Reading time">
-                  5 mins.
+                  6 mins.
                 </span>
               
             </div>
@@ -575,16 +575,12 @@ mjx-container[display="true"] + br {
 
       
         <h2 id="background">Background</h2>
-<p>$$ \begin{align*} 1400+1500 - 45a&amp;=2000\ 2900 -
-45a&amp;=2000\</p>
-<ul>
-<li>45a&amp;=2000 - 2900\</li>
-<li>45a&amp;=- 900\ a&amp;=20 \end{align*} $$</li>
-</ul>
-<p>Markdown is now common in AI chat interfaces, where a response
-arrives a little at a time. The renderer has to parse and lay out that
-growing response, keep the interface responsive, and support interaction
-with content already on screen.</p>
+<p>As AI chat and generative applications develop, Markdown is evolving
+from a static document format into a format for continuously generated,
+interactive content within applications. Rendering needs to support that
+streaming experience as well as display complete documents. Parsing,
+layout, drawing, and interaction all have to work together as the
+content arrives.</p>
 <p>Existing renderers take several approaches:</p>
 <ul>
 <li><p>Some are web-based, such as <a
@@ -606,17 +602,78 @@ href="https://docs.swmansion.com/enriched-markdown/react-native/api-reference/en
 shares the MD4C parser but uses TextKit on iOS and TextView on
 Android.</p></li>
 </ul>
-<p>Existing solutions each have their strengths, but none fully meets my
-needs. So I decided to build my own Markdown rendering engine and call
-it <strong>Markline</strong>.</p>
+<p>These approaches make different tradeoffs. Native text components
+provide platform capabilities directly, while a common UI framework can
+reduce adaptation work. Those are useful choices, but I wanted shared
+document-processing and layout rules while leaving the host free to
+choose its UI framework. So I decided to build my own Markdown rendering
+engine and call it <strong>Markline</strong>.</p>
 <p>Markline handles Markdown parsing, layout, and interaction in a
 shared C++ engine. Platform adapters provide fonts, drawing, native
 components, and integration with system services.</p>
-<p>Sharing the engine lets us reuse it across platforms and UI
-frameworks, with control over how streaming content is parsed and
-displayed. It also means taking responsibility for font fallback,
-complex text shaping, coordinate mapping, and resource lifetimes,
-alongside parsing and layout. All of these have to work together.</p>
+<p>The boundary matters: C++ decides how content is organized, which
+glyphs to use, and where they go. The platform still supplies actual
+font resources and draws those glyphs and native attachments. This
+retains native drawing capabilities; it does not promise pixel-identical
+screenshots when platforms use different system fonts.</p>
+<p>The benefit is a common basis for layout, drawing, and interaction,
+with control over each stage of a streaming update. The cost is taking
+responsibility for work that native text components would otherwise
+provide: complex shaping, font fallback, line breaking, selection
+geometry, and font and attachment lifetimes. This design serves those
+goals; it is not a requirement for every Markdown application.</p>
+<h2 id="rendering-in-practice">Rendering in Practice</h2>
+<p>These screenshots show the same Markdown in iOS and Android
+simulators, including the native status and navigation bars. Each image
+is an independent screen capture. Open an image to view it at full
+resolution.</p>
+<p>Paragraphs and code:</p>
+<table>
+<thead>
+<tr>
+<th>iOS</th>
+<th>Android</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a
+href="../diagrams/principles/screenshots/01-overview-ios.png"><img
+src="/markline-principles/assets/en/01-overview-ios.png"
+alt="iOS" decoding="async" loading="eager" fetchpriority="high"></a></td>
+<td><a
+href="../diagrams/principles/screenshots/01-overview-android.png"><img
+src="/markline-principles/assets/en/01-overview-android.png"
+alt="Android" decoding="async" loading="lazy"></a></td>
+</tr>
+</tbody>
+</table>
+<p>Table, image, and inline native component:</p>
+<table>
+<thead>
+<tr>
+<th>iOS</th>
+<th>Android</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a
+href="../diagrams/principles/screenshots/01-overview-ios-details.png"><img
+src="/markline-principles/assets/en/01-overview-ios-details.png"
+alt="iOS" decoding="async" loading="lazy"></a></td>
+<td><a
+href="../diagrams/principles/screenshots/01-overview-android-details.png"><img
+src="/markline-principles/assets/en/01-overview-android-details.png"
+alt="Android" decoding="async" loading="lazy"></a></td>
+</tr>
+</tbody>
+</table>
+<p>Both use a content width of 360 logical units and a font size of 14.
+The captures were taken on iOS 26.5 and Android 13 (API 33), using
+PingFangSC and sans respectively, with system font fallback. Code
+backgrounds, padding, language headers, and copy buttons are configured
+through document styles.</p>
 <h2 id="capabilities">Capabilities</h2>
 <p>Markline currently supports:</p>
 <table>
@@ -662,28 +719,10 @@ roadmap.</p></li>
 <li><p>Footnotes and definition lists do not yet have complete layout
 and interaction support; they currently fall back to text.</p></li>
 </ul>
-<h2 id="integration">Integration</h2>
-<p>On iOS, add this dependency to your Podfile and run
-<code>pod install</code>.</p>
-<figure class="highlight ruby"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pod <span class="string">&quot;Markline&quot;</span>, <span class="symbol">:git</span> =&gt; <span class="string">&quot;https://github.com/tsuijunxi/Markline.git&quot;</span>, <span class="symbol">:branch</span> =&gt; <span class="string">&quot;main&quot;</span></span><br></pre></td></tr></table></figure>
-
-<p>Then build a document and pass it to a view:</p>
-<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line">- (<span class="type">void</span>)renderMarkdown:(<span class="built_in">NSString</span> *)markdown &#123;</span><br><span class="line">    MarklineParam *param = [[MarklineParam alloc] init];</span><br><span class="line">    param.content = markdown;</span><br><span class="line">    param.maxWidth = <span class="built_in">CGRectGetWidth</span>(<span class="keyword">self</span>.view.bounds);</span><br><span class="line">    param.fontSize = <span class="number">16.0</span>;</span><br><span class="line"></span><br><span class="line">    <span class="built_in">dispatch_async</span>(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, <span class="number">0</span>), ^&#123;</span><br><span class="line">        MarklineDocument *document = [MarklineEngine buildDocumentWithParam:param];</span><br><span class="line">        <span class="keyword">if</span> (!document) &#123;</span><br><span class="line">            <span class="keyword">return</span>;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="built_in">dispatch_async</span>(dispatch_get_main_queue(), ^&#123;</span><br><span class="line">            MarklineView *view = [[MarklineView alloc] initWithDocument:document];</span><br><span class="line">            view.frame = <span class="built_in">CGRectMake</span>(<span class="number">0</span>, <span class="number">0</span>, document.width, document.height);</span><br><span class="line">            [<span class="keyword">self</span>.view addSubview:view];</span><br><span class="line">        &#125;);</span><br><span class="line">    &#125;);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>A regular build runs synchronously on the calling thread; it does not
-switch queues itself. Width and height are available when it returns.
-Native view creation and mounting then take place on the main thread.
-Before attaching the result, the application needs to check that the
-request is still current: the user may have left the screen, or the list
-cell may have been reused. Both platforms allow independent requests to
-build in parallel. Operations within the same streaming context must run
-in sequence to reuse the previous baseline correctly. Custom components
-calculate their sizes on the build thread, while native UI creation and
-updates stay on the main thread.</p>
 <h2 id="how-it-works">How It Works</h2>
 <h3 id="overall-architecture">Overall Architecture</h3>
 <p><img src="/markline-principles/assets/en/markline-architecture.png"
-alt="Markline’s layered architecture and platform capability boundaries" decoding="async" loading="eager" fetchpriority="high"></p>
+alt="Markline’s layered architecture and platform capability boundaries" decoding="async" loading="lazy"></p>
 <p>From the application’s perspective, there are three parts:</p>
 <ul>
 <li><p><strong>Host application</strong>: supplies content, width,
@@ -699,7 +738,35 @@ accessibility.</p></li>
 <h3 id="build-sequence">Build Sequence</h3>
 <p>A regular build makes the following calls. Failure handling is
 omitted, and parameters and return values are abbreviated.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line">sequenceDiagram</span><br><span class="line">    participant Client as Platform Client</span><br><span class="line">    participant Builder as RenderDocumentBuilder</span><br><span class="line">    participant Parser as MarkdownParser</span><br><span class="line">    participant SyntaxNode as SyntaxNode Tree</span><br><span class="line">    participant SpecNode as SpecNode Tree</span><br><span class="line">    participant Object as RenderNode</span><br><span class="line">    participant Layout as ParagraphLayoutRuntime</span><br><span class="line">    participant Tree as RenderTree</span><br><span class="line">    participant Plan as RenderPlan</span><br><span class="line">    participant RenderDocument as RenderDocument</span><br><span class="line"></span><br><span class="line">    Client-&gt;&gt;Builder: build(content, param)</span><br><span class="line">    Builder-&gt;&gt;Parser: parse(content)</span><br><span class="line">    Parser--&gt;&gt;Builder: semantic root</span><br><span class="line">    Builder-&gt;&gt;SyntaxNode: buildSpecNode()</span><br><span class="line">    SyntaxNode--&gt;&gt;Builder: element root</span><br><span class="line">    Builder-&gt;&gt;SpecNode: buildRenderNode()</span><br><span class="line">    SpecNode--&gt;&gt;Builder: render root</span><br><span class="line">    Builder-&gt;&gt;Object: measure(environment)</span><br><span class="line">    Object-&gt;&gt;Layout: execute(transaction request)</span><br><span class="line">    Layout--&gt;&gt;Object: paragraph result</span><br><span class="line">    Builder-&gt;&gt;Object: layout(origin)</span><br><span class="line">    Builder-&gt;&gt;Tree: build(render root)</span><br><span class="line">    Tree--&gt;&gt;Builder: tree + snapshot</span><br><span class="line">    Builder-&gt;&gt;Plan: project(tree)</span><br><span class="line">    Plan--&gt;&gt;Builder: immutable commands</span><br><span class="line">    Builder-&gt;&gt;RenderDocument: commit(tree containing snapshot, plan)</span><br><span class="line">    RenderDocument--&gt;&gt;Client: published document</span><br></pre></td></tr></table></figure>
+<div class="post-mermaid"><pre>sequenceDiagram
+    participant Client as Platform Client
+    participant Builder as RenderDocumentBuilder
+    participant Parser as MarkdownParser
+    participant SyntaxNode as SyntaxNode Tree
+    participant SpecNode as SpecNode Tree
+    participant Object as RenderNode
+    participant Layout as ParagraphLayoutRuntime
+    participant Tree as RenderTree
+    participant Plan as RenderPlan
+    participant RenderDocument as RenderDocument
+
+    Client-&gt;&gt;Builder: build(content, param)
+    Builder-&gt;&gt;Parser: parse(content)
+    Parser--&gt;&gt;Builder: semantic root
+    Builder-&gt;&gt;SyntaxNode: buildSpecNode()
+    SyntaxNode--&gt;&gt;Builder: element root
+    Builder-&gt;&gt;SpecNode: buildRenderNode()
+    SpecNode--&gt;&gt;Builder: render root
+    Builder-&gt;&gt;Object: measure(environment)
+    Object-&gt;&gt;Layout: execute(transaction request)
+    Layout--&gt;&gt;Object: paragraph result
+    Builder-&gt;&gt;Object: layout(origin)
+    Builder-&gt;&gt;Tree: build(render root)
+    Tree--&gt;&gt;Builder: tree + snapshot
+    Builder-&gt;&gt;Plan: project(tree)
+    Plan--&gt;&gt;Builder: immutable commands
+    Builder-&gt;&gt;RenderDocument: commit(tree containing snapshot, plan)
+    RenderDocument--&gt;&gt;Client: published document</pre></div>
 
 <p>This entire build chain completes synchronously on the calling
 thread. The document’s dimensions are available when it returns. Native
@@ -846,11 +913,31 @@ region to create smooth playback. It controls when existing content
 appears, without repeating parsing and layout for each animation step.
 Syntax waiting, document building, and playback progress advance
 independently; the seventh article covers this in detail.</p>
+<h2 id="minimal-integration">Minimal Integration</h2>
+<p>With the distinction between building and displaying established,
+here is a minimal iOS example. Add this dependency to the Podfile and
+run <code>pod install</code>:</p>
+<figure class="highlight ruby"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pod <span class="string">&quot;Markline&quot;</span>, <span class="symbol">:git</span> =&gt; <span class="string">&quot;https://github.com/tsuijunxi/Markline.git&quot;</span>, <span class="symbol">:branch</span> =&gt; <span class="string">&quot;main&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>The application builds the document on a worker thread, obtains its
+dimensions, then creates the view on the main thread:</p>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line">- (<span class="type">void</span>)renderMarkdown:(<span class="built_in">NSString</span> *)markdown &#123;</span><br><span class="line">    MarklineParam *param = [[MarklineParam alloc] init];</span><br><span class="line">    param.content = markdown;</span><br><span class="line">    param.maxWidth = <span class="built_in">CGRectGetWidth</span>(<span class="keyword">self</span>.view.bounds);</span><br><span class="line">    param.fontSize = <span class="number">16.0</span>;</span><br><span class="line"></span><br><span class="line">    <span class="built_in">dispatch_async</span>(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, <span class="number">0</span>), ^&#123;</span><br><span class="line">        MarklineDocument *document = [MarklineEngine buildDocumentWithParam:param];</span><br><span class="line">        <span class="keyword">if</span> (!document) &#123;</span><br><span class="line">            <span class="keyword">return</span>;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="built_in">dispatch_async</span>(dispatch_get_main_queue(), ^&#123;</span><br><span class="line">            MarklineView *view = [[MarklineView alloc] initWithDocument:document];</span><br><span class="line">            view.frame = <span class="built_in">CGRectMake</span>(<span class="number">0</span>, <span class="number">0</span>, document.width, document.height);</span><br><span class="line">            [<span class="keyword">self</span>.view addSubview:view];</span><br><span class="line">        &#125;);</span><br><span class="line">    &#125;);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>A regular build runs synchronously on the calling thread; it does not
+switch queues itself. The example omits request-validity checks. An
+actual application must prevent late results from attaching to a reused
+list cell or a screen the user has left. Both platforms allow
+independent requests to build in parallel, while operations within one
+streaming context run in sequence to reuse its previous baseline
+correctly. Custom components calculate their sizes on the build thread;
+native UI creation and mounting stay on the main thread.</p>
 <h2 id="summary">Summary</h2>
-<p>Markline shares parsing, layout, and interaction across platforms,
-while adapters provide fonts, drawing, and native UI integration. Each
-build produces a complete document that drawing and interaction can use
-together.</p>
+<p>Markline aims to give complete documents and streaming content a
+common basis for semantics, layout, and interaction without binding
+applications to a particular UI framework. The C++ engine produces
+complete document results; platform adapters supply fonts, drawing, and
+native UI integration. Sharing more of the pipeline also means owning
+more of the text system and its resource lifetimes.</p>
 <p>Articles 2–7 examine the implementation in more detail:</p>
 <ul>
 <li>Article 2: from strings to a syntax tree.</li>
@@ -921,7 +1008,7 @@ text.</li>
   <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/architecture/">How Markline Works (1): Design Goals and Architecture</a></span></p>
   <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
   <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-08 00:00</span></p>
-  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-30 23:21</span></p>
   <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/architecture/" title="How Markline Works (1): Design Goals and Architecture">https://tsuijunxi.github.io/en/markline-principles/architecture/</a>
     <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/architecture/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
   </p>
@@ -1158,8 +1245,8 @@ text.</li>
             
 
             
-              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#capabilities"><span class="nav-number">2.</span> <span class="nav-text">Capabilities</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#integration"><span class="nav-number">3.</span> <span class="nav-text">Integration</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#how-it-works"><span class="nav-number">4.</span> <span class="nav-text">How It Works</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#overall-architecture"><span class="nav-number">4.1.</span> <span class="nav-text">Overall Architecture</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#build-sequence"><span class="nav-number">4.2.</span> <span class="nav-text">Build Sequence</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#build-pipeline"><span class="nav-number">4.3.</span> <span class="nav-text">Build Pipeline</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#building-a-document"><span class="nav-number">4.3.1.</span> <span class="nav-text">Building a Document</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#build-state-and-published-results"><span class="nav-number">4.3.2.</span> <span class="nav-text">Build State and Published
-Results</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#document-updates"><span class="nav-number">4.3.3.</span> <span class="nav-text">Document Updates</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">5.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#rendering-in-practice"><span class="nav-number">2.</span> <span class="nav-text">Rendering in Practice</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#capabilities"><span class="nav-number">3.</span> <span class="nav-text">Capabilities</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#how-it-works"><span class="nav-number">4.</span> <span class="nav-text">How It Works</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#overall-architecture"><span class="nav-number">4.1.</span> <span class="nav-text">Overall Architecture</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#build-sequence"><span class="nav-number">4.2.</span> <span class="nav-text">Build Sequence</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#build-pipeline"><span class="nav-number">4.3.</span> <span class="nav-text">Build Pipeline</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#building-a-document"><span class="nav-number">4.3.1.</span> <span class="nav-text">Building a Document</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#build-state-and-published-results"><span class="nav-number">4.3.2.</span> <span class="nav-text">Build State and Published
+Results</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#document-updates"><span class="nav-number">4.3.3.</span> <span class="nav-text">Document Updates</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#minimal-integration"><span class="nav-number">5.</span> <span class="nav-text">Minimal Integration</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">6.</span> <span class="nav-text">Summary</span></a></li></ol></div>
             
 
           </div>
@@ -1194,7 +1281,7 @@ Results</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href
     
       <span class="post-meta-item-text">Site words total count&#58;</span>
     
-    <span title="Site words total count">160k</span>
+    <span title="Site words total count">163k</span>
 
   <div class="powered-by" id="site-visit-stats">
     <i class="fa fa-user-md"></i>
@@ -1429,5 +1516,5 @@ Results</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href
 
   
 
-</body>
+<script defer src="/plugins/mermaid/mermaid-11.17.2.min.js"></script><script defer src="/plugins/mermaid/render.js"></script></body>
 </html>

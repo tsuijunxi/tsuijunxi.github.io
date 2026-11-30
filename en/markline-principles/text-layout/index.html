@@ -104,13 +104,15 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-paragraph-pipeline.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-cluster-mapping.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-fi-liga-on.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-fi-liga-off.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-line-breaking.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-bidi-order.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-baseline-attachments.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-source-coordinates.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/04-cache-ownership.png">
 <meta property="article:published_time" content="2026-11-11T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-18T16:48:59.736Z">
+<meta property="article:modified_time" content="2026-11-30T15:21:27.411Z">
 <meta property="article:author" content="lingyun">
 <meta property="article:tag" content="C++">
 <meta property="article:tag" content="Markdown">
@@ -528,7 +530,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">Words count in article&#58;</span>
                 
                 <span title="Words count in article">
-                  3k
+                  3.4k
                 </span>
               
 
@@ -544,7 +546,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">Reading time &asymp;</span>
                 
                 <span title="Reading time">
-                  11 mins.
+                  12 mins.
                 </span>
               
             </div>
@@ -636,16 +638,14 @@ fonts, and shaping the text. It then chooses line breaks within the
 available width. Once the line boundaries are fixed, it calculates
 visual order, baselines, alignment, and coordinates. Source mappings
 stay with the text through every split and positioning step.</p>
-<p>The figure uses the opening mixed-script text, showing
-<code>fi</code> consistently in bold Baskerville with ligatures enabled,
-and illustrates a line break at the space after the Hebrew. This font
-was chosen to explain ligatures; the engine is not tied to it. After
-shaping, line breaking and positioning continue to use those bold
-glyphs. The logical-order illustration lists the Hebrew characters
-separately so the preview tool does not reorder them in advance. The
-original spaces and both characters in <code>fi</code> remain intact,
-and the illustrated line break inserts no newline into the source. We
-will begin with fonts, then work through the remaining stages.</p>
+<p>The figure uses bold Baskerville <code>fi</code> to explain ligatures
+and illustrates a break at the space after the Hebrew. It does not
+prescribe the engine’s default font or actual breakpoint. Hebrew
+characters are listed separately in logical order to prevent the preview
+tool from reordering them in advance. The original spaces and both
+characters in <code>fi</code> remain intact; wrapping inserts no newline
+into the source. We will begin with fonts, then check <code>fi</code>
+against actual shaping output.</p>
 <h2 id="fonts-and-glyphs">Fonts and Glyphs</h2>
 <h3 id="font-selection-and-fallback">Font Selection and Fallback</h3>
 <p>A requested font may not contain all the characters in a paragraph.
@@ -695,6 +695,98 @@ the next glyph still starts at x=42:</p>
 <p>The advance reserves space for subsequent content. An italic stroke
 can extend to the left while keeping the same advance, so the following
 text stays in place.</p>
+<h3 id="checking-shaping-with-a-real-font">Checking Shaping with a Real
+Font</h3>
+<p>Isolate <code>fi</code> from the opening example to turn a possible
+ligature into a reproducible observation. This sample uses the HarfBuzz
+14.3.0 command-line tools and macOS <code>Baskerville-Bold</code>, font
+version <code>13.0d1e10</code>, face 1 in <code>Baskerville.ttc</code>.
+It is a standalone shaping sample, not a complete Markline paragraph
+layout or font-fallback run.</p>
+<p>The input uses LTR direction, script <code>Latn</code>, language
+<code>en</code>, and the <code>ot</code> shaper and font functions. To
+retain fractional values, the sample represents a 16-logical-unit font
+size with a font scale of <code>16 × 64 = 1024</code>, then divides
+output advances by 64. That ratio is a convention chosen for this
+sample, not a pixel unit automatically assigned by HarfBuzz.</p>
+<p>Changing only <code>liga</code> produces these actual results, with
+clusters measured in UTF-8 bytes:</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th style="text-align: right;">Glyph ID</th>
+<th style="text-align: right;">Cluster start</th>
+<th>Covered input range</th>
+<th style="text-align: right;">Raw xAdvance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>liga=1</code>, ligature</td>
+<td style="text-align: right;">197</td>
+<td style="text-align: right;">0</td>
+<td><code>[0, 2)</code></td>
+<td style="text-align: right;">672</td>
+</tr>
+<tr>
+<td><code>liga=0</code>, <code>f</code></td>
+<td style="text-align: right;">78</td>
+<td style="text-align: right;">0</td>
+<td><code>[0, 1)</code></td>
+<td style="text-align: right;">363</td>
+</tr>
+<tr>
+<td><code>liga=0</code>, <code>i</code></td>
+<td style="text-align: right;">81</td>
+<td style="text-align: right;">1</td>
+<td><code>[1, 2)</code></td>
+<td style="text-align: right;">342</td>
+</tr>
+</tbody>
+</table>
+<p>The ligature advances by <code>672 / 64 = 10.5</code> logical units.
+The separate glyphs advance by <code>(363 + 342) / 64 = 11.015625</code>
+in total. The same two input characters produce a different glyph count
+and total advance. Counting characters, or measuring <code>f</code> and
+<code>i</code> separately and adding their widths, cannot substitute for
+this shaping result.</p>
+<table>
+<thead>
+<tr>
+<th>Ligature enabled, <code>liga=1</code></th>
+<th>Ligature disabled, <code>liga=0</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="/markline-principles/assets/en/04-fi-liga-on.png"
+alt="Baskerville Bold fi ligature" decoding="async" loading="lazy"></td>
+<td><img src="/markline-principles/assets/en/04-fi-liga-off.png"
+alt="Separate f and i in Baskerville Bold" decoding="async" loading="lazy"></td>
+</tr>
+</tbody>
+</table>
+<p>The images were rendered separately by <code>hb-view</code> with
+their corresponding feature settings, enlarged to size 160 so the
+strokes are easier to inspect. They show the font’s shaping difference,
+not Markline application screenshots.</p>
+<p>With this font file available, the following command reproduces the
+ligature row. Change <code>liga=1</code> to <code>liga=0</code> to
+obtain the two separate glyphs:</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">FONT=<span class="string">&quot;/System/Library/Fonts/Supplemental/Baskerville.ttc&quot;</span></span><br><span class="line">hb-shape <span class="string">&quot;<span class="variable">$FONT</span>&quot;</span> <span class="keyword">fi</span> --face-index=1 --font-size=1024 \</span><br><span class="line">  --font-funcs=ot --shapers=ot --direction=ltr --script=Latn \</span><br><span class="line">  --language=en --utf8-clusters --features=liga=1 \</span><br><span class="line">  --no-glyph-names --output-format=json</span><br></pre></td></tr></table></figure>
+
+<p>Now reconnect the result to the main example. <code>fi</code>
+occupies <code>[6, 8)</code> in the Markdown source, <code>[4, 6)</code>
+in the display text after removing markup, and <code>[0, 2)</code> in
+the isolated shaping input. Layout retains those mappings; glyph 197
+does not mean “character 197 in the source.”</p>
+<p>Suppose the line’s pen has reached x=30 with the ligature enabled.
+The output has zero offset, so the glyph is placed at x=30 and the next
+item starts at x=40.5. If there is insufficient room, the line breaker
+chooses a suitable breakpoint. Drawing retains this font, glyph, and
+position, while copying still returns <code>fi</code>. Glyphs, line
+width, and source mapping now belong to one connected process.</p>
 <h2 id="line-breaking-rules">Line-Breaking Rules</h2>
 <p>The line breaker adds widths in logical text order to find how much
 fits. It also needs to know where a break is allowed: <strong>English
@@ -1119,7 +1211,7 @@ calculated positions.</p>
   <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/text-layout/">How Markline Works (4): Cross-Platform Text Layout</a></span></p>
   <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
   <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-12 00:00</span></p>
-  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-30 23:21</span></p>
   <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/text-layout/" title="How Markline Works (4): Cross-Platform Text Layout">https://tsuijunxi.github.io/en/markline-principles/text-layout/</a>
     <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/text-layout/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
   </p>
@@ -1356,7 +1448,8 @@ calculated positions.</p>
             
 
             
-              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#paragraph-inputs-and-outputs"><span class="nav-number">2.</span> <span class="nav-text">Paragraph Inputs and Outputs</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#fonts-and-glyphs"><span class="nav-number">3.</span> <span class="nav-text">Fonts and Glyphs</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#font-selection-and-fallback"><span class="nav-number">3.1.</span> <span class="nav-text">Font Selection and Fallback</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#shaping"><span class="nav-number">3.2.</span> <span class="nav-text">Shaping</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#line-breaking-rules"><span class="nav-number">4.</span> <span class="nav-text">Line-Breaking Rules</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#bidirectional-layout"><span class="nav-number">5.</span> <span class="nav-text">Bidirectional Layout</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#baseline-alignment"><span class="nav-number">6.</span> <span class="nav-text">Baseline Alignment</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#source-mapping"><span class="nav-number">7.</span> <span class="nav-text">Source Mapping</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#three-offset-spaces"><span class="nav-number">7.1.</span> <span class="nav-text">Three Offset Spaces</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#character-boundaries"><span class="nav-number">7.2.</span> <span class="nav-text">Character Boundaries</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#layout-reuse"><span class="nav-number">8.</span> <span class="nav-text">Layout Reuse</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#reuse"><span class="nav-number">8.1.</span> <span class="nav-text">Reuse</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#caching"><span class="nav-number">8.2.</span> <span class="nav-text">Caching</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#implementation-boundaries"><span class="nav-number">9.</span> <span class="nav-text">Implementation Boundaries</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">10.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#paragraph-inputs-and-outputs"><span class="nav-number">2.</span> <span class="nav-text">Paragraph Inputs and Outputs</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#fonts-and-glyphs"><span class="nav-number">3.</span> <span class="nav-text">Fonts and Glyphs</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#font-selection-and-fallback"><span class="nav-number">3.1.</span> <span class="nav-text">Font Selection and Fallback</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#shaping"><span class="nav-number">3.2.</span> <span class="nav-text">Shaping</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#checking-shaping-with-a-real-font"><span class="nav-number">3.3.</span> <span class="nav-text">Checking Shaping with a Real
+Font</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#line-breaking-rules"><span class="nav-number">4.</span> <span class="nav-text">Line-Breaking Rules</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#bidirectional-layout"><span class="nav-number">5.</span> <span class="nav-text">Bidirectional Layout</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#baseline-alignment"><span class="nav-number">6.</span> <span class="nav-text">Baseline Alignment</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#source-mapping"><span class="nav-number">7.</span> <span class="nav-text">Source Mapping</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#three-offset-spaces"><span class="nav-number">7.1.</span> <span class="nav-text">Three Offset Spaces</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#character-boundaries"><span class="nav-number">7.2.</span> <span class="nav-text">Character Boundaries</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#layout-reuse"><span class="nav-number">8.</span> <span class="nav-text">Layout Reuse</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#reuse"><span class="nav-number">8.1.</span> <span class="nav-text">Reuse</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#caching"><span class="nav-number">8.2.</span> <span class="nav-text">Caching</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#implementation-boundaries"><span class="nav-number">9.</span> <span class="nav-text">Implementation Boundaries</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">10.</span> <span class="nav-text">Summary</span></a></li></ol></div>
             
 
           </div>
@@ -1391,7 +1484,7 @@ calculated positions.</p>
     
       <span class="post-meta-item-text">Site words total count&#58;</span>
     
-    <span title="Site words total count">160k</span>
+    <span title="Site words total count">163k</span>
 
   <div class="powered-by" id="site-visit-stats">
     <i class="fa fa-user-md"></i>

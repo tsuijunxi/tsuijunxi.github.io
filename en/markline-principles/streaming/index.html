@@ -104,11 +104,12 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-mutable-tail.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-stream-flow.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-request-coalescing.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-baseline-ownership.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-pending-timeline.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/en/07-playback.png">
 <meta property="article:published_time" content="2026-11-18T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-18T16:48:59.786Z">
+<meta property="article:modified_time" content="2026-11-30T15:24:33.306Z">
 <meta property="article:author" content="lingyun">
 <meta property="article:tag" content="C++">
 <meta property="article:tag" content="Markdown">
@@ -526,7 +527,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">Words count in article&#58;</span>
                 
                 <span title="Words count in article">
-                  2.8k
+                  3.4k
                 </span>
               
 
@@ -542,7 +543,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">Reading time &asymp;</span>
                 
                 <span title="Reading time">
-                  10 mins.
+                  12 mins.
                 </span>
               
             </div>
@@ -585,6 +586,56 @@ Markline reparses its tail, reuses earlier results, publishes new
 versions, and reveals the laid-out content over time.</p>
 <p>Each batch received from the network is a <strong>chunk</strong>. A
 chunk can end in the middle of a Markdown construct.</p>
+<h2 id="four-measures-of-progress">Four Measures of Progress</h2>
+<p>“How far has the message progressed?” has several answers. The
+network may have received source version 3 while a worker is still
+building it, version 2 is the latest delivered result, and the screen is
+progressively revealing version 1.</p>
+<table>
+<thead>
+<tr>
+<th>Progress</th>
+<th>Example at this instant</th>
+<th>What it determines</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reception</td>
+<td>V3 contains 200 accumulated characters</td>
+<td>Which input is available for subsequent builds</td>
+</tr>
+<tr>
+<td>Building</td>
+<td>V2 is complete; V3 is building</td>
+<td>Which versions have matching semantics, layout, and drawing
+results</td>
+</tr>
+<tr>
+<td>Publication</td>
+<td>Of V2’s 150 input characters, 120 can enter layout; an incomplete
+link follows</td>
+<td>Which content this document version can deliver</td>
+</tr>
+<tr>
+<td>Playback</td>
+<td>V1 remains current, with 40 of its 100 characters revealed; V2 is
+pending</td>
+<td>Which regions are visible on screen now</td>
+</tr>
+</tbody>
+</table>
+<p>Character counts illustrate relative progress. Actual display
+boundaries and version continuation use source mappings, whose ranges
+are measured in UTF-8 bytes. V2 can retain all 150 input characters
+while its layout covers only the 120 ready for display. That document
+does not have to replace V1 immediately while V1 is still playing.</p>
+<p>The <strong>reusable prefix, publishable prefix, and revealed range
+are separate decisions</strong>. Reuse determines which earlier
+calculations still apply. The publishable prefix determines which syntax
+is ready for display. Playback controls the timing of already laid-out
+content. Receiving a chunk need not advance all three boundaries
+together.</p>
 <h2 id="incremental-parsing">Incremental Parsing</h2>
 <p>Suppose the content received so far is:</p>
 <figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="section"># 日志</span></span><br><span class="line"></span><br><span class="line">已经完成的说明。</span><br><span class="line"></span><br><span class="line">正在生成</span><br></pre></td></tr></table></figure>
@@ -619,36 +670,34 @@ the reference as plain text. A later chunk starts with
 preceding paragraph:</p>
 <figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[<span class="symbol">guide</span>]: <span class="link">/docs</span></span><br></pre></td></tr></table></figure>
 
-<p>After reparsing, the earlier “接入说明” (“integration instructions”)
-becomes a link to <code>/docs</code>. Although the definition was
-appended at the end, it changes earlier styling, click targets, and
-possibly line breaks. Markline falls back to full parsing for
-cross-block effects like this. The presentation layer is more
-conservative with reference-style links and images, waiting until
-<code>finish()</code> to display them.</p>
+<p>After reparsing, “接入说明” becomes a link to <code>/docs</code>. A
+definition at the end can change earlier styling, interaction targets,
+and line breaks. Markline falls back to a full parse for these changes.
+Until the definition arrives, it displays the current interpretation and
+continues showing subsequent text.</p>
 <p><strong>Prefix reuse also checks node identity, source ranges,
 structure, attributes, and source digests.</strong> The session also
 falls back to a full parse after input replacement, when the prefix is
 too short to reuse, or when structure or source checks fail.</p>
-<p>Parsing determines how the new definition changes earlier text.
-Presentation decides when that text can appear on screen. The parser may
-already recognize a link while the streaming session still waits to
-display it.</p>
+<p>Parsing updates syntax and source mappings. Presentation decides
+which incomplete constructs should wait before entering layout.</p>
 <h2 id="when-content-is-displayed">When Content Is Displayed</h2>
-<p>Consider an incomplete bold marker: the first batch is
-<code>**Render</code>, and the next completes it with
-<code>Tree**</code>. Displaying each batch’s parse result directly would
-first show asterisks and text, then change them into bold text. Tables
-have a similar issue: the header row arrives before the separator, and
-content that initially looked like a paragraph suddenly becomes a
-table.</p>
-<p>For each update, Markline reparses the changed content, publishes the
-confirmed portion, then controls how it appears on screen.</p>
-<p>The bold marker is closed after <code>Tree**</code> arrives, but its
-paragraph can still change. A following <code>---</code> line can turn
-it into a heading, and a table separator can also change the type of the
-preceding line. The current strategy therefore waits for a block
-boundary as well:</p>
+<p>In a chat, readers can see the first few lines of a reply while the
+rest is still coming in. Markline lays out and displays ordinary
+paragraphs, headings, and list items based on what it has parsed so far,
+then updates them as more text arrives.</p>
+<p>This requires a tradeoff between first-display latency and semantic
+stability. A prefix alone cannot guarantee that later input will never
+change its interpretation: a line can acquire a heading underline, and a
+reference definition may arrive only at the end. Waiting until every
+potentially ambiguous structure is final could keep a long response from
+showing any body text.</p>
+<p>Markline shows readable body text early and defers constructs such as
+links and images that could expose partial addresses or tags. This
+avoids particular intermediate forms flashing on screen; it does not
+guarantee that every Markdown element remains unchanged after its first
+appearance.</p>
+<p>Consider a bold span received in two batches:</p>
 <table>
 <thead>
 <tr>
@@ -659,49 +708,50 @@ boundary as well:</p>
 <tbody>
 <tr>
 <td><code>**Render</code></td>
-<td>The final paragraph is still growing; display is deferred</td>
+<td>Show the current interpretation; unclosed asterisks may appear as
+literal text</td>
 </tr>
 <tr>
 <td><code>Tree**</code></td>
-<td>Bold is closed; keep waiting for the paragraph boundary</td>
+<td>Update the span to bold RenderTree</td>
 </tr>
 <tr>
 <td><code>\n\n</code></td>
-<td>The blank line confirms the paragraph has ended; publish bold
-RenderTree</td>
+<td>End the paragraph; subsequent content starts a new one</td>
 </tr>
 <tr>
 <td>Input ends at step two and <code>finish()</code> is called</td>
-<td>Publish the final result from the complete source</td>
+<td>Build the final result from the complete source</td>
 </tr>
 </tbody>
 </table>
-<p>Confirmation timing differs by structure. Ordinary paragraphs and
-list-item bodies generally wait for a blank line or a following
-structure. <code># 标题</code> can be confirmed once its line ends.
-Tables first wait for a complete header and separator line, then advance
-by complete source lines. Fenced code enters a code container once the
-opening line is complete, and its body advances by complete code lines.
-At the end of input, MD4C interprets any remaining unclosed markers.</p>
-<p>The display range is always a continuous prefix. Suppose the first
-two paragraphs are confirmed and the third contains an unresolved
-reference. Even if the fourth paragraph has arrived, only the first two
-are displayed. The remaining source is retained and enters layout after
-confirmation. Selection, search, and accessibility use this same visible
-content.</p>
-<p>Relayout after a width change retains the syntax-confirmed display
-boundary. The unresolved tail keeps waiting for more input or
-<code>finish()</code>.</p>
-<p>This strategy reduces jumps caused by repeated syntax changes, at the
-cost of a longer delay before content first appears. A long paragraph
-without a block boundary may remain hidden until <code>finish()</code>.
-Progressive playback likewise receives only results that have passed the
-display checks.</p>
-<p>These are two separate waits. Before layout, the session retains
-source whose syntax is still unresolved. After layout, the playback
-container may hold a document that is ready to display but has not yet
-been revealed. Playback speed controls only the second wait; syntax
-confirmation depends on new input or <code>finish()</code>.</p>
+<p>Later input can still change earlier layout. Appending
+<code>\n---\n</code> can turn text into a heading; a table separator can
+turn the preceding line into a header row. Markline accepts this
+reclassification so that a long paragraph does not remain hidden until
+the response ends.</p>
+<p>Some constructs still wait. An incomplete inline link or image defers
+its containing unit to prevent URL fragments from flashing on screen.
+HTML images such as <code>&lt;img src="…"&gt;</code> also wait for the
+complete tag, including closed attribute quotes. If a blank line
+terminates the unfinished construct, it is displayed as ordinary literal
+text. Recognized tables wait for their header and separator to finish,
+then advance by complete source rows. Fenced code also advances by
+complete source lines, without waiting for a closing fence.</p>
+<p>Reference links use the current parse. <code>[接入说明][guide]</code>
+can initially appear as text and become a link when its definition
+arrives. Subsequent paragraphs remain visible throughout. Since this can
+reflow earlier text, the host must preserve the reader’s position in
+history.</p>
+<p>When a boundary is needed, the displayed range remains a continuous
+source prefix. The parsing baseline retains the complete source and
+tree. Selection, search, and accessibility use the published content,
+and width changes retain its presentation boundary.
+<code>finish()</code> releases the remaining deferred content and
+produces the same result as an ordinary build.</p>
+<p>Syntax waiting happens before layout. Playback controls the pace of a
+document that has already been laid out, reusing its glyphs and geometry
+without reparsing each animation step.</p>
 <h2 id="reusing-results">Reusing Results</h2>
 <p>After the display range is confirmed, building follows the process
 described in earlier articles. Reuse mainly occurs at three levels:</p>
@@ -751,12 +801,12 @@ and its anchor. When the viewport narrows, a three-line collapsed
 preview can also end at a different position. Reuse preserves eligible
 build results from earlier content, while the outline and preview remain
 based on the currently accepted document.</p>
-<p>Another kind of update can avoid an entire layout pass. In the
-earlier example, while “正在生成” is waiting for a blank line, receiving
-“的结论” lengthens the source without changing the visible prefix. If
-font, style, and resource conditions are also compatible, the new
-document can share the original read-only tree and render plan. Once the
-final paragraph is confirmed, a new layout includes it.</p>
+<p>Some updates can avoid an entire layout pass. While an image
+destination is incomplete, more URL text can arrive without changing the
+displayed prefix. If font, style, and resource conditions remain
+compatible, the new document can share the previous read-only tree and
+render plan. Once the image syntax is complete, a new layout includes
+it.</p>
 <h2 id="request-coalescing">Request Coalescing</h2>
 <p>Suppose text arrives every 20 milliseconds, but a build takes 50
 milliseconds. At those rates, queuing every update would create a
@@ -766,12 +816,13 @@ the background task is processing an accumulated 100 characters, the
 waiting slot might receive requests for 150 and then 200 characters.
 Only the 200-character request remains, already containing all text
 received earlier.</p>
+<p><img src="/markline-principles/assets/en/07-request-coalescing.png"
+alt="Coalescing waiting build requests while a build is in flight" decoding="async" loading="lazy"></p>
 <h2 id="publishing-document-versions">Publishing Document Versions</h2>
 <p>An in-flight parse can finish, but its result must pass version
 checks before publication. Each input update increments a version number
 called a <code>revision</code>. Consider the following state; the text
-illustrates version ordering and is still subject to the
-syntax-confirmation rules above:</p>
+illustrates version ordering:</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Version 9:  你好          ← displayed</span><br><span class="line">Version 10: 你好，欢迎    ← building</span><br></pre></td></tr></table></figure>
 
 <p>Version 9 (“hello”) is displayed, while version 10 (“hello, welcome”)
@@ -844,12 +895,12 @@ applied. Markline’s optional <code>MarklinePlaybackView</code> container
 can progressively reveal regions within the same layout, with playback
 timing independent of chunk reception and building.</p>
 <h3 id="building-and-playback">Building and Playback</h3>
-<p>Suppose 300 characters have arrived, the latest completed build
-contains 200, and the screen is still revealing an earlier 100-character
-version. The playback container calls the document being displayed
-<code>current</code> and the latest document awaiting playback
-<code>pending</code>. The pending document has already been parsed and
-laid out.</p>
+<p>Returning to the four measures of progress, input and building can
+run ahead of the screen. The playback container calls the document being
+displayed <code>current</code> and the latest document awaiting playback
+<code>pending</code>. The pending document has already been parsed, laid
+out, and accepted by the relevant publication checks; it is not an
+unprocessed chunk.</p>
 <p>For example, V1 contains 100 characters and has revealed the first
 40. A completed 150-character document, V2, enters pending. Before V1
 finishes playback, V3 completes with 200 characters and replaces
@@ -919,6 +970,28 @@ wraps onto two lines, playback reveals the corresponding regions of all
 three columns together, showing the row’s full height. A control may be
 created before it is revealed; playback boundaries still determine when
 it becomes visible.</p>
+<p>These recordings show the actual iOS and Android emulators, including
+their system bars and navigation areas. The same local Markdown fixture
+is fed to <code>MarklineStream</code> in chunks every 400 ms and
+displayed by <code>MarklinePlaybackView</code>. Text appears
+progressively, code and tables reveal one row at a time, and images and
+native labels appear as whole attachments. The status above the content
+shows that playback continues after all input has arrived.</p>
+<div class="markline-video-pair">
+<div>
+<strong>iOS</strong>
+<video controls playsinline preload="metadata" poster="/markline-principles/assets/screenshots/07-streaming-ios-middle.png" width="320">
+  <source src="/markline-principles/assets/videos/07-streaming-ios.mp4" type="video/mp4">
+</video>
+</div>
+<div>
+<strong>Android</strong>
+<video controls playsinline preload="metadata" poster="/markline-principles/assets/screenshots/07-streaming-android-middle.png" width="320">
+  <source src="/markline-principles/assets/videos/07-streaming-android.mp4" type="video/mp4">
+</video>
+</div>
+</div>
+
 <h3 id="playback-control">Playback Control</h3>
 <p>iOS uses <code>CADisplayLink</code> and Android uses
 <code>Choreographer</code> to calculate how far playback should advance
@@ -941,12 +1014,12 @@ accessibility subtree are temporarily disabled. Only a static
 description of the revealed text is exposed. Interaction resumes after
 playback completes.</p>
 <p>When layout changes, the playback range is determined again from the
-new document. Currently, iOS can continue by source position after
-resource or appearance rebuilds, while a width change ends playback on
-the old layout. Android first reveals the latest waiting content before
-rebuilding, then accepts the new layout.</p>
+new document. On both platforms, resource and appearance rebuilds resume
+from the revealed source position and retain the pending stream
+revision. A width change ends playback on the old layout.</p>
 <h2 id="validation-and-performance-limits">Validation and Performance
 Limits</h2>
+<h3 id="comparing-with-a-full-build">Comparing with a Full Build</h3>
 <p>Streaming results have a direct comparison point: with identical
 input and parameters, the text, styling, drawing commands, and geometry
 produced by <code>finish()</code> should match a single build from the
@@ -957,12 +1030,78 @@ tables, and fences, along with version relationships after append,
 replace, cancel, and failure. A failed build leaves the previous
 document on screen. When incremental conditions are not met, parsing can
 fall back to a full pass and publish normally on success.</p>
-<p>Performance can be observed in three stages: how much source was
-parsed and which nodes were reused; which paragraphs were reshaped and
-rewrapped; and the time spent assembling snapshots, indexes, and render
-plans. After visible content changes, even if every earlier paragraph
-hits the cache, the subsequent assembly work may still grow with the
-document.</p>
+<h3 id="what-an-incremental-build-does">What an Incremental Build
+Does</h3>
+<p>An incremental build does more than process the newest chunk. Suppose
+an append changes only the last paragraph and the earlier paragraphs
+still qualify for reuse:</p>
+<div class="post-mermaid"><pre>flowchart TB
+    A[&quot;Append text to the last paragraph&quot;] --&gt; P[&quot;Prefix: check for reuse&quot;]
+    A --&gt; T[&quot;Tail: existing text + new chunk&quot;]
+    P --&gt; R[&quot;Reuse compatible structure; keep glyphs and line breaks on a cache hit&quot;]
+    T --&gt; N[&quot;Reparse the tail and lay out changed paragraphs&quot;]
+    R --&gt; D[&quot;Assemble the snapshot, indexes and render plan&quot;]
+    N --&gt; D
+    D --&gt; V[&quot;Draw the visible regions that need updating&quot;]
+    classDef reused fill:#eaf4ec,stroke:#53785c,color:#233c2a
+    classDef rebuilt fill:#fff3e3,stroke:#97622b,color:#352818
+    class P,R reused
+    class T,N rebuilt</pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Work that can be avoided</th>
+<th>Work that remains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parsing</td>
+<td>Sending compatible earlier content through MD4C again</td>
+<td>Reparsing the tail; checking accumulated content, sources, and
+structure; full fallback when required</td>
+</tr>
+<tr>
+<td>Layout-object construction</td>
+<td>Repeating every semantic conversion for compatible subtrees</td>
+<td>Cloning eligible structure and updating positions, spacing, and
+metadata</td>
+</tr>
+<tr>
+<td>Paragraph layout</td>
+<td>Reshaping and rewrapping paragraphs under identical conditions</td>
+<td>Checking cache conditions and laying out changed paragraphs</td>
+</tr>
+<tr>
+<td>Result assembly</td>
+<td>Recreating some read-only glyphs and fragments</td>
+<td>Changes to visible content may still require global traversal and
+assembly of snapshots, indexes, and render plans</td>
+</tr>
+<tr>
+<td>Drawing and playback</td>
+<td>Recomputing glyphs instead of using existing results</td>
+<td>Filtering commands, comparing damage, drawing visible content, and
+managing native attachments</td>
+</tr>
+</tbody>
+</table>
+<p>A long final paragraph illustrates the limit. Suppose a stable block
+precedes it and the tail grows by m bytes per build without forming
+another top-level block. Successive parses may then receive tails of m,
+2m, 3m bytes, and so on. The cumulative parsed bytes no longer grow
+linearly with the final length. A long list or large code block can also
+remain in the mutable tail. Coalescing reduces the number of builds
+actually performed, but it does not make these inputs inherently process
+only newly arrived bytes.</p>
+<p>Measure parsing, object construction, paragraph layout, and snapshot
+and plan assembly separately. Faster parsing with little change in total
+time can mean assembly now dominates. Even a hit for every paragraph
+does not make the entire update free. Comparisons with reuse enabled and
+disabled should fix the source, chunk boundaries, fonts, width, build
+configuration, and cold or warm state.</p>
 <h2 id="summary">Summary</h2>
 <p>In streaming input, later text can still change earlier parsing.
 Markline uses blocks to identify reusable earlier content and
@@ -973,12 +1112,14 @@ syntax boundaries before confirmed content enters layout.</p>
 positions, and interaction information together. Request coalescing
 keeps waiting builds from piling up, while version checks preserve
 update order across appends, replacements, and cancellation. Playback
-reveals content from an existing layout, independently of input and
-building. Reuse saves parsing and layout work, but syntax confirmation
-can delay the first display, and each new version still has snapshot
-assembly and resource costs. Once input ends, the streaming result
-should match the text, layout, and interaction of a single build from
-the complete source.</p>
+reveals content from an existing layout while input and building
+continue independently.</p>
+<p>The design separately manages reusable calculations, publishable
+content, and the range already revealed. It can reduce repeated parsing
+and layout, but syntax waiting, reparsing large tail blocks, and
+assembling complete results still have costs. Once input ends, the
+streaming result should match the text, layout, and interaction of a
+single build from the complete source.</p>
 
       
     </div>
@@ -1039,7 +1180,7 @@ the complete source.</p>
   <p><span class="copyright-label">Title:</span><span class="copyright-value"><a href="/en/markline-principles/streaming/">How Markline Works (7): Streaming Rendering</a></span></p>
   <p><span class="copyright-label">Author:</span><span class="copyright-value"><a href="/en/" title="Visit lingyun's blog">lingyun</a></span></p>
   <p><span class="copyright-label">Published:</span><span class="copyright-value">2026-11-19 00:00</span></p>
-  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-19 00:48</span></p>
+  <p><span class="copyright-label">Updated:</span><span class="copyright-value">2026-11-30 23:24</span></p>
   <p><span class="copyright-label">Original link:</span><span class="copyright-value"><a href="/en/markline-principles/streaming/" title="How Markline Works (7): Streaming Rendering">https://tsuijunxi.github.io/en/markline-principles/streaming/</a>
     <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/en/markline-principles/streaming/" data-copy-success="Copied" title="Copy article link" aria-label="Copy article link"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
   </p>
@@ -1272,8 +1413,9 @@ the complete source.</p>
             
 
             
-              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#incremental-parsing"><span class="nav-number">2.</span> <span class="nav-text">Incremental Parsing</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#when-content-is-displayed"><span class="nav-number">3.</span> <span class="nav-text">When Content Is Displayed</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#reusing-results"><span class="nav-number">4.</span> <span class="nav-text">Reusing Results</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#request-coalescing"><span class="nav-number">5.</span> <span class="nav-text">Request Coalescing</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#publishing-document-versions"><span class="nav-number">6.</span> <span class="nav-text">Publishing Document Versions</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#reuse-baseline"><span class="nav-number">7.</span> <span class="nav-text">Reuse Baseline</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#streaming-rendering"><span class="nav-number">8.</span> <span class="nav-text">Streaming Rendering</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#building-and-playback"><span class="nav-number">8.1.</span> <span class="nav-text">Building and Playback</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#progressive-reveal"><span class="nav-number">8.2.</span> <span class="nav-text">Progressive Reveal</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#playback-control"><span class="nav-number">8.3.</span> <span class="nav-text">Playback Control</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#validation-and-performance-limits"><span class="nav-number">9.</span> <span class="nav-text">Validation and Performance
-Limits</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">10.</span> <span class="nav-text">Summary</span></a></li></ol></div>
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#background"><span class="nav-number">1.</span> <span class="nav-text">Background</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#four-measures-of-progress"><span class="nav-number">2.</span> <span class="nav-text">Four Measures of Progress</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#incremental-parsing"><span class="nav-number">3.</span> <span class="nav-text">Incremental Parsing</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#when-content-is-displayed"><span class="nav-number">4.</span> <span class="nav-text">When Content Is Displayed</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#reusing-results"><span class="nav-number">5.</span> <span class="nav-text">Reusing Results</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#request-coalescing"><span class="nav-number">6.</span> <span class="nav-text">Request Coalescing</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#publishing-document-versions"><span class="nav-number">7.</span> <span class="nav-text">Publishing Document Versions</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#reuse-baseline"><span class="nav-number">8.</span> <span class="nav-text">Reuse Baseline</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#streaming-rendering"><span class="nav-number">9.</span> <span class="nav-text">Streaming Rendering</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#building-and-playback"><span class="nav-number">9.1.</span> <span class="nav-text">Building and Playback</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#progressive-reveal"><span class="nav-number">9.2.</span> <span class="nav-text">Progressive Reveal</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#playback-control"><span class="nav-number">9.3.</span> <span class="nav-text">Playback Control</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#validation-and-performance-limits"><span class="nav-number">10.</span> <span class="nav-text">Validation and Performance
+Limits</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#comparing-with-a-full-build"><span class="nav-number">10.1.</span> <span class="nav-text">Comparing with a Full Build</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#what-an-incremental-build-does"><span class="nav-number">10.2.</span> <span class="nav-text">What an Incremental Build
+Does</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#summary"><span class="nav-number">11.</span> <span class="nav-text">Summary</span></a></li></ol></div>
             
 
           </div>
@@ -1308,7 +1450,7 @@ Limits</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href=
     
       <span class="post-meta-item-text">Site words total count&#58;</span>
     
-    <span title="Site words total count">160k</span>
+    <span title="Site words total count">163k</span>
 
   <div class="powered-by" id="site-visit-stats">
     <i class="fa fa-user-md"></i>
@@ -1543,5 +1685,5 @@ Limits</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href=
 
   
 
-</body>
+<script defer src="/plugins/mermaid/mermaid-11.17.2.min.js"></script><script defer src="/plugins/mermaid/render.js"></script></body>
 </html>

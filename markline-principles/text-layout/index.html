@@ -102,13 +102,15 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-paragraph-pipeline.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-cluster-mapping.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-fi-liga-on.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-fi-liga-off.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-line-breaking.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-bidi-order.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-baseline-attachments.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-source-coordinates.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/04-cache-ownership.png">
 <meta property="article:published_time" content="2026-11-11T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-18T16:48:59.735Z">
+<meta property="article:modified_time" content="2026-11-30T15:21:27.411Z">
 <meta property="article:author" content="lingyun">
 <meta property="article:tag" content="C++">
 <meta property="article:tag" content="Markdown">
@@ -527,7 +529,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">字数统计&#58;</span>
                 
                 <span title="字数统计">
-                  4.5k
+                  5.1k
                 </span>
               
 
@@ -543,7 +545,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">阅读时长 &asymp;</span>
                 
                 <span title="阅读时长">
-                  16 mins.
+                  19 mins.
                 </span>
               
             </div>
@@ -617,10 +619,11 @@ mjx-container[display="true"] + br {
 <p><img src="/markline-principles/assets/zh/04-paragraph-pipeline.png"
 alt="段落排版流程" decoding="async" loading="eager" fetchpriority="high"></p>
 <p>实际计算先分析整段的阅读方向，再完成字体回退与字形整形，按宽度确定行边界。每一行的内容确定后，再做视觉重排，计算基线、对齐和坐标。文字与原文的来源映射从输入开始保留，后续切分和定位时继续传递。</p>
-<p>图中沿用开头的混排文字，统一用启用连字的 Baskerville 粗体展示
-<code>fi</code>，并示意在希伯来语之后的空格处换行。这份字体只为解释合字而选用，不代表引擎固定使用它。整形后，断行和定位继续使用这份粗体字形；标出逻辑顺序时，只把希伯来语字符分开列出，避免预览工具提前重排。原文中的空格和
+<p>图中沿用开头的混排文字，用 Baskerville 粗体的 <code>fi</code>
+解释合字，并示意在希伯来语之后的空格处换行；它没有限定引擎的默认字体或实际断点。逻辑顺序中的希伯来语逐字列出，避免预览工具提前重排。整个过程都保留原文中的空格和
 <code>fi</code>
-两个字符始终保留，图中的换行也没有向原文插入换行符。下面先从字体看起，再逐步解释这些处理。</p>
+两个字符，换行也不会向原文插入换行符。下面先看字体，再用真实整形输出核对其中的
+<code>fi</code>。</p>
 <h2 id="字体与字形">字体与字形</h2>
 <h3 id="实际字体">实际字体</h3>
 <p>给段落指定一个字体名后，还需要确认它是否包含要显示的文字。例如它能画
@@ -654,6 +657,92 @@ x=30，某个字形要向左偏 1，它就画在 x=29；若它的推进量为
 <figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">glyphOriginX = penX + glyph.xOffset;</span><br><span class="line">penX += glyph.xAdvance;</span><br></pre></td></tr></table></figure>
 
 <p>推进量是给后续内容留的位置。斜体的笔画即使向左伸出，也可以保持原来的推进量，后面的文字便不会跟着笔画一起偏移。</p>
+<h3 id="用真实字体核对一次整形">用真实字体核对一次整形</h3>
+<p>先单独取出主例中的
+<code>fi</code>，把“可能形成合字”变成一次可以复现的观察。这里使用
+HarfBuzz 14.3.0 的命令行工具，字体为 macOS 上的
+<code>Baskerville-Bold</code>，版本 <code>13.0d1e10</code>，位于
+<code>Baskerville.ttc</code> 的 face 1。这是独立的整形样本，不包含
+Markline 的整段排版或字体回退。</p>
+<p>输入方向为 LTR，script 为 <code>Latn</code>，language 为
+<code>en</code>，使用 <code>ot</code>
+整形器和字体函数。为保留小数，本例把 16 个逻辑单位的字号设为
+<code>16 × 64 = 1024</code> 的字体 scale，输出推进量再除以 64。64
+是本例选择的换算比例，不是 HarfBuzz 自动给出的像素单位。</p>
+<p>只改变 <code>liga</code> 开关，得到下面的实际输出；cluster 按 UTF-8
+字节计数：</p>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th style="text-align: right;">glyph ID</th>
+<th style="text-align: right;">cluster 起点</th>
+<th>覆盖的输入范围</th>
+<th style="text-align: right;">xAdvance 原始值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>liga=1</code>，合字</td>
+<td style="text-align: right;">197</td>
+<td style="text-align: right;">0</td>
+<td><code>[0, 2)</code></td>
+<td style="text-align: right;">672</td>
+</tr>
+<tr>
+<td><code>liga=0</code>，<code>f</code></td>
+<td style="text-align: right;">78</td>
+<td style="text-align: right;">0</td>
+<td><code>[0, 1)</code></td>
+<td style="text-align: right;">363</td>
+</tr>
+<tr>
+<td><code>liga=0</code>，<code>i</code></td>
+<td style="text-align: right;">81</td>
+<td style="text-align: right;">1</td>
+<td><code>[1, 2)</code></td>
+<td style="text-align: right;">342</td>
+</tr>
+</tbody>
+</table>
+<p>合字占用 <code>672 / 64 = 10.5</code>
+个逻辑单位，分开的两个字形合计占用
+<code>(363 + 342) / 64 = 11.015625</code>。输入仍然是同样的两个字符，字形数量和总推进量却都发生了变化。按字符数估宽，或者分别测量
+<code>f</code>、<code>i</code> 再相加，都无法代替这次整形结果。</p>
+<table>
+<thead>
+<tr>
+<th>开启合字 <code>liga=1</code></th>
+<th>关闭合字 <code>liga=0</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="/markline-principles/assets/zh/04-fi-liga-on.png"
+alt="Baskerville Bold 的 fi 合字" decoding="async" loading="lazy"></td>
+<td><img src="/markline-principles/assets/zh/04-fi-liga-off.png"
+alt="Baskerville Bold 中分开的 f 和 i" decoding="async" loading="lazy"></td>
+</tr>
+</tbody>
+</table>
+<p>两张图由 <code>hb-view</code> 分别按对应的特性设置绘制，字号放大到
+160 以便观察笔画；它们展示的是这份字体的整形差异，不是 Markline
+的页面截图。</p>
+<p>持有这份字体文件时，可以用下面的命令核对表中的合字结果，将
+<code>liga=1</code> 改成 <code>liga=0</code> 即可取得另外两个字形：</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">FONT=<span class="string">&quot;/System/Library/Fonts/Supplemental/Baskerville.ttc&quot;</span></span><br><span class="line">hb-shape <span class="string">&quot;<span class="variable">$FONT</span>&quot;</span> <span class="keyword">fi</span> --face-index=1 --font-size=1024 \</span><br><span class="line">  --font-funcs=ot --shapers=ot --direction=ltr --script=Latn \</span><br><span class="line">  --language=en --utf8-clusters --features=liga=1 \</span><br><span class="line">  --no-glyph-names --output-format=json</span><br></pre></td></tr></table></figure>
+
+<p>再把这个结果接回主例。<code>fi</code> 在 Markdown 源码中占
+<code>[6, 8)</code>，去掉标记后的显示文本中占
+<code>[4, 6)</code>，单独整形的输入范围则是
+<code>[0, 2)</code>。排版要保留这几层对应关系，而不能把 glyph 197
+当成“原文的第 197 个字符”。</p>
+<p>假设启用合字时，行内排版已经走到
+<code>penX=30</code>，这份输出的偏移为 0，字形就放在 x=30，后面的单元从
+x=40.5
+继续。行内剩余空间不足时，断行器再选择合适断点；绘制沿用这份字体、glyph
+和位置，复制则仍返回
+<code>fi</code>。字形、行宽与来源映射由此接上了同一条链路。</p>
 <h2 id="换行规则">换行规则</h2>
 <p>接下来沿文字顺序累计宽度，决定一行可以放下多少内容。这里还需要允许断行的位置：<strong>英文单词、组合字符和标点都有各自的切分要求</strong>。</p>
 <p>Markline 使用 <code>libunibreak</code> 查找 Unicode
@@ -975,7 +1064,7 @@ shaping；复杂书写系统需结合实际字体检查。</li>
   <p><span class="copyright-label">本文标题:</span><span class="copyright-value"><a href="/markline-principles/text-layout/">Markline 原理（四）：跨平台文本排版系统</a></span></p>
   <p><span class="copyright-label">文章作者:</span><span class="copyright-value"><a href="/" title="访问 lingyun 的个人博客">lingyun</a></span></p>
   <p><span class="copyright-label">发布时间:</span><span class="copyright-value">2026年11月12日 - 00:11</span></p>
-  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月19日 - 00:11</span></p>
+  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月30日 - 23:11</span></p>
   <p><span class="copyright-label">原始链接:</span><span class="copyright-value"><a href="/markline-principles/text-layout/" title="Markline 原理（四）：跨平台文本排版系统">https://tsuijunxi.github.io/markline-principles/text-layout/</a>
     <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/markline-principles/text-layout/" data-copy-success="复制成功" title="点击复制文章链接" aria-label="复制文章链接"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
   </p>
@@ -1214,7 +1303,7 @@ shaping；复杂书写系统需结合实际字体检查。</li>
             
 
             
-              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%83%8C%E6%99%AF"><span class="nav-number">1.</span> <span class="nav-text">背景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%AE%B5%E8%90%BD%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA"><span class="nav-number">2.</span> <span class="nav-text">段落输入输出</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AD%97%E4%BD%93%E4%B8%8E%E5%AD%97%E5%BD%A2"><span class="nav-number">3.</span> <span class="nav-text">字体与字形</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%9E%E9%99%85%E5%AD%97%E4%BD%93"><span class="nav-number">3.1.</span> <span class="nav-text">实际字体</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AD%97%E5%BD%A2%E6%95%B4%E5%BD%A2"><span class="nav-number">3.2.</span> <span class="nav-text">字形整形</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8D%A2%E8%A1%8C%E8%A7%84%E5%88%99"><span class="nav-number">4.</span> <span class="nav-text">换行规则</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%8C%E5%90%91%E6%8E%92%E7%89%88"><span class="nav-number">5.</span> <span class="nav-text">双向排版</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9F%BA%E7%BA%BF%E5%AF%B9%E9%BD%90"><span class="nav-number">6.</span> <span class="nav-text">基线对齐</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%9D%A5%E6%BA%90%E6%98%A0%E5%B0%84"><span class="nav-number">7.</span> <span class="nav-text">来源映射</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%89%E7%A7%8D%E4%BD%8D%E7%BD%AE"><span class="nav-number">7.1.</span> <span class="nav-text">三种位置</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AD%97%E7%AC%A6%E7%9A%84%E5%88%87%E5%88%86%E8%BE%B9%E7%95%8C"><span class="nav-number">7.2.</span> <span class="nav-text">字符的切分边界</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8E%92%E7%89%88%E5%A4%8D%E7%94%A8"><span class="nav-number">8.</span> <span class="nav-text">排版复用</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%A4%8D%E7%94%A8"><span class="nav-number">8.1.</span> <span class="nav-text">复用</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BC%93%E5%AD%98"><span class="nav-number">8.2.</span> <span class="nav-text">缓存</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%9E%E7%8E%B0%E8%BE%B9%E7%95%8C"><span class="nav-number">9.</span> <span class="nav-text">实现边界</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">10.</span> <span class="nav-text">总结</span></a></li></ol></div>
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%83%8C%E6%99%AF"><span class="nav-number">1.</span> <span class="nav-text">背景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%AE%B5%E8%90%BD%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA"><span class="nav-number">2.</span> <span class="nav-text">段落输入输出</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AD%97%E4%BD%93%E4%B8%8E%E5%AD%97%E5%BD%A2"><span class="nav-number">3.</span> <span class="nav-text">字体与字形</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%9E%E9%99%85%E5%AD%97%E4%BD%93"><span class="nav-number">3.1.</span> <span class="nav-text">实际字体</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AD%97%E5%BD%A2%E6%95%B4%E5%BD%A2"><span class="nav-number">3.2.</span> <span class="nav-text">字形整形</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%94%A8%E7%9C%9F%E5%AE%9E%E5%AD%97%E4%BD%93%E6%A0%B8%E5%AF%B9%E4%B8%80%E6%AC%A1%E6%95%B4%E5%BD%A2"><span class="nav-number">3.3.</span> <span class="nav-text">用真实字体核对一次整形</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8D%A2%E8%A1%8C%E8%A7%84%E5%88%99"><span class="nav-number">4.</span> <span class="nav-text">换行规则</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%8C%E5%90%91%E6%8E%92%E7%89%88"><span class="nav-number">5.</span> <span class="nav-text">双向排版</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9F%BA%E7%BA%BF%E5%AF%B9%E9%BD%90"><span class="nav-number">6.</span> <span class="nav-text">基线对齐</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%9D%A5%E6%BA%90%E6%98%A0%E5%B0%84"><span class="nav-number">7.</span> <span class="nav-text">来源映射</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%89%E7%A7%8D%E4%BD%8D%E7%BD%AE"><span class="nav-number">7.1.</span> <span class="nav-text">三种位置</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AD%97%E7%AC%A6%E7%9A%84%E5%88%87%E5%88%86%E8%BE%B9%E7%95%8C"><span class="nav-number">7.2.</span> <span class="nav-text">字符的切分边界</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8E%92%E7%89%88%E5%A4%8D%E7%94%A8"><span class="nav-number">8.</span> <span class="nav-text">排版复用</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%A4%8D%E7%94%A8"><span class="nav-number">8.1.</span> <span class="nav-text">复用</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BC%93%E5%AD%98"><span class="nav-number">8.2.</span> <span class="nav-text">缓存</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%9E%E7%8E%B0%E8%BE%B9%E7%95%8C"><span class="nav-number">9.</span> <span class="nav-text">实现边界</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">10.</span> <span class="nav-text">总结</span></a></li></ol></div>
             
 
           </div>
@@ -1249,7 +1338,7 @@ shaping；复杂书写系统需结合实际字体检查。</li>
     
       <span class="post-meta-item-text">Site words total count&#58;</span>
     
-    <span title="Site words total count">160k</span>
+    <span title="Site words total count">163k</span>
 
   <div class="powered-by" id="site-visit-stats">
     <i class="fa fa-user-md"></i>

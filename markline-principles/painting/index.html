@@ -102,11 +102,12 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/05-link-fragments.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/05-publication.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/05-viewport-damage.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/05-damage-comparison.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/05-image-update.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/05-android-bridge.png">
 <meta property="article:published_time" content="2026-11-13T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-18T16:48:59.752Z">
+<meta property="article:modified_time" content="2026-11-30T15:21:27.425Z">
 <meta property="article:author" content="lingyun">
 <meta property="article:tag" content="C++">
 <meta property="article:tag" content="Markdown">
@@ -596,7 +597,7 @@ View，最后的结果称为 <code>RenderPlan</code>。<code>RenderPlan</code>
 <p>生成 <code>RenderPlan</code> 时不再解析 Markdown，也不重新
 shaping。第二行在哪里，布局已经决定过了。点击时同样由快照寻找链接目标。</p>
 <h2 id="文档发布">文档发布</h2>
-<p>假设新一轮内容已经让链接换行。如果先替换文字，再替换几何，恰好插进来的点击就可能拿新文字配旧位置。</p>
+<p>假设新一轮内容已经让链接换行。如果先替换文字，再替换几何位置，中间窗口期的点击就可能拿新文字配旧位置。</p>
 <p><code>RenderDocument</code>
 因此把树、绘制计划、横向内容的子计划、源码和可见文本放进一个发布对象，准备并校验完成后，再在锁内替换当前结果。</p>
 <p><img src="/markline-principles/assets/zh/05-publication.png"
@@ -604,14 +605,16 @@ alt="文档结果的整体发布" decoding="async" loading="lazy"></p>
 <p>例如用户刚点中第二行，这次命中查询取得的是版本 10。此时后台完成版本
 11，新的绘制和查询可以切换到 11，已经开始的操作仍持有完整的版本
 10；执行动作前再检查它是否还有效。一次查询读取的文字、坐标和目标始终来自同一版。</p>
-<p>源码和可见文本都要保留。前者还有 Markdown
-标记，后者适合显示和文本查询。新版本到来时，原来依赖旧坐标的选择也需要失效。这些内容一起组织，才能让显示与交互继续对应。</p>
+<p>源码和可见文本都要保留。前者有 Markdown
+标记，后者适合显示和文本查询。新一轮内容到来时，原来依赖旧坐标的选择也需要失效。这些内容需要一起组织，才能让显示与交互对应。</p>
 <h2 id="执行绘制">执行绘制</h2>
 <p>视图进入绘制回调后，先准备当前画布，再调用
 <code>Graphics2D::paint(plan)</code>。<code>RenderPlanPainter</code>
 按命令顺序处理背景、文字、装饰和附件，平台实现负责把这些操作落到原生画布上。</p>
-<p>执行前还要检查所需资源。例如计划中的字体已经失效，这一轮就不能继续按旧字形绘制。预检本身不输出像素，也不挂载附件；通过后，平台再组织实际绘制和结果提交。这样可以在动笔前发现缺失的资源，减少画到一半才失败的情况。</p>
-<p>先画开头的两行链接。排版已经选好字体，并算出了每个字形的位置。绘制时，平台取得字形编号和位置，按计划画出来。这条保留排版字形数据的路径，在代码里称为
+<p>执行前还要检查所需资源。例如计划中的字体已经失效，这一轮就不能继续按旧字形绘制。预检测通过后，平台再组织实际绘制和结果提交。这样可以在动笔前发现缺失的资源，减少画到一半才失败的情况。</p>
+<p>先画开头的两行链接。排版已经选好字体，并算出了每个字形的位置。绘制时，平台取得字形编号和位置，按
+<code>RenderPlan</code> 画出来。排版完成后，Markline
+会保留字形编号、位置及其与原文的映射，供后续绘制和选择使用。代码将这类保留的字形数据称为
 <strong>retained glyph</strong>。</p>
 <p>用一组示意坐标说明：段落原点为
 <code>(12, 80)</code>，“说”在段落内的绘制位置为
@@ -624,7 +627,7 @@ alt="文档结果的整体发布" decoding="async" loading="lazy"></p>
 <p><strong>字形编号</strong>必须与字体绑定。字体 A 中的 glyph 42，与字体
 B 中的 glyph 42 没有必然关系。只保存 family
 和字号，再临时创建一份看起来差不多的字体，未必还能画出原来的字形。</p>
-<p>因此计划还带着<strong>字体身份</strong>和<strong>字体代际</strong>，后端据此找回实际资源：</p>
+<p>因此计划还带着<strong>字体身份</strong>和<strong>字体代际</strong>：</p>
 <table>
 <thead>
 <tr>
@@ -712,10 +715,13 @@ emoji 还要求后端能绘制对应字体格式，只有字形编号和位置�
 </tr>
 </tbody>
 </table>
+<p><img src="/markline-principles/assets/zh/05-viewport-damage.png"
+alt="视窗范围、内容脏区与滚动后新进入视窗的内容" decoding="async" loading="lazy"></p>
+<p>图中的内容更新假定段落高度不变；高度变化引起的位置移动，放到下一节说明。</p>
 <p>脏区域要包含旧位置和新位置。一个段落缩短了，若只画新内容，旧文字可能残留在它原来的地方。</p>
 <p>iOS 使用局部失效与 UIKit 的 backing store。Android 的文本事务 bitmap
 只覆盖视窗；视窗和画布变换等条件相容时，复制上次提交的像素，清除并重画累积脏区域。滚入新区域或整体条件改变时，则重新绘制相应视窗。</p>
-<p>只画视窗能减少绘制量和位图占用，但筛选与比较仍要遍历命令。原生附件另外处理挂载，局部重画时也会保留文档中的其他附件。</p>
+<p>只画视窗能减少绘制量和位图占用。已发布的计划通过包围盒索引查找与裁剪区域相交的命令，并保持原有绘制顺序；新旧计划的脏区比较仍会遍历命令。原生附件另外处理挂载，局部重画时也会保留文档中的其他附件。</p>
 <p>代码块还有一个固定绘制层。正文子计划随横向容器滚动，绘制计划构建器从同一批行号命令生成固定列计划，保留原来的
 y 和 baseline。平台把固定层放在视窗左侧，并把正文裁剪到剩余区域。</p>
 <h2 id="脏区计算">脏区计算</h2>
@@ -753,7 +759,7 @@ A，旧位置上的 B、C
 <p><img src="/markline-principles/assets/zh/05-damage-comparison.png"
 alt="布局位移与脏区合并" decoding="async" loading="lazy"></p>
 <p>当前的 <code>RenderPlan::damageFrom()</code>
-按命令序号比较新旧计划。布局宽度、字体等比较条件相同，且同一位置的命令具有相同的类型、位置、文字、颜色和字形数据等绘制信息时，才跳过这条命令；否则把它的新旧绘制边界并入结果。新增命令只有新边界，删除命令只有旧边界。</p>
+按命令序号比较新旧计划。布局宽度、字体等比较条件相同，且同一位置的命令具有相同的类型、位置、文字、颜色和字形数据等绘制信息时，才跳过这条命令；命令发生变化时，将它变化前后的绘制区域都纳入脏区，既清除旧画面，也绘制新内容。新增命令只需纳入新区域，删除命令只需纳入旧区域。</p>
 <p>图中按段落逻辑矩形示意，合并后覆盖纵向的 100 到
 240。实际实现会比较绘制命令，并扩张文字绘制边界，为字形外伸和附加符号留余量；<code>damageFrom()</code>
 的返回值需要按这些实际边界计算。</p>
@@ -826,14 +832,12 @@ dp，两个回调使用相同字体和字号，并按垂直居中时的文字位
 <code>registerViewGenerator()</code>
 仍兼容，但使用旧接口的附件重排还需要宿主提供 handler。</p>
 <h2 id="平台桥接">平台桥接</h2>
-<p>iOS 的 Objective-C++ 文件既能处理公开参数，也能调用 C++
-builder。<code>MarklineEngine</code>
+<p>iOS 的 Objective-C++ 文件可以混编：<code>MarklineEngine</code>
 将参数转成构建配置，完成构建后包装为
 <code>MarklineDocument</code>。<code>MarklineView</code>
 从文档取得主绘制计划，在绘制回调里直接调用
 <code>Graphics2D_iOS::paint</code>，由画布封装
-CGContext、预检和原生子视图挂载事务。横滑容器使用同一个入口；Android
-对应的画布封装事务提交和字体代际重试。</p>
+CGContext、预检和原生子视图挂载事务。</p>
 <p>Android 则通过 JNI 连接：</p>
 <p><img src="/markline-principles/assets/zh/05-android-bridge.png"
 alt="Android API 与 JNI 桥接" decoding="async" loading="lazy"></p>
@@ -849,10 +853,10 @@ UTF-8 字节偏移，<code>NSString</code> 的范围和 Java/Kotlin
 Markdown 原文。</p>
 <p>画布、滚动容器和原生控件各自承担显示工作，位置都来自文档的布局结果。第六篇会反过来使用这些位置，从触点找到文字和操作目标。</p>
 <h2 id="总结">总结</h2>
-<p>布局完成后，绘制计划记录画什么、画在哪里，平台负责实际输出字形、图形和原生附件。文档将配套的布局与绘制结果一起发布，点击查询也使用同一版位置。图片加载、自定义
+<p>布局完成后，<code>RenderPlan</code>
+记录画什么、画在哪里，平台负责实际输出字形、图形和原生附件。文档将配套的布局与绘制结果一起发布，点击查询也使用同一版位置。图片加载、自定义
 View
-和横向容器虽然各有生命周期，挂载时仍要遵循文档给出的尺寸与坐标。</p>
-<p>减少重绘要同时看可见区域和新旧布局的变化。前面的块变高，后面没有新增文字的块也可能需要重画。接下来把这个过程反过来看：用户点中或拖过画面上的区域时，怎样找回对应的文字和语义目标。</p>
+和横向容器虽然各有生命周期，挂载时仍要遵循文档给出的尺寸与坐标。减少重绘要同时看可见区域和新旧布局的变化。</p>
 
       
     </div>
@@ -913,7 +917,7 @@ View
   <p><span class="copyright-label">本文标题:</span><span class="copyright-value"><a href="/markline-principles/painting/">Markline 原理（五）：绘制计划与平台适配</a></span></p>
   <p><span class="copyright-label">文章作者:</span><span class="copyright-value"><a href="/" title="访问 lingyun 的个人博客">lingyun</a></span></p>
   <p><span class="copyright-label">发布时间:</span><span class="copyright-value">2026年11月14日 - 00:11</span></p>
-  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月19日 - 00:11</span></p>
+  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月30日 - 23:11</span></p>
   <p><span class="copyright-label">原始链接:</span><span class="copyright-value"><a href="/markline-principles/painting/" title="Markline 原理（五）：绘制计划与平台适配">https://tsuijunxi.github.io/markline-principles/painting/</a>
     <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/markline-principles/painting/" data-copy-success="复制成功" title="点击复制文章链接" aria-label="复制文章链接"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
   </p>
@@ -1187,7 +1191,7 @@ View
     
       <span class="post-meta-item-text">Site words total count&#58;</span>
     
-    <span title="Site words total count">160k</span>
+    <span title="Site words total count">163k</span>
 
   <div class="powered-by" id="site-visit-stats">
     <i class="fa fa-user-md"></i>

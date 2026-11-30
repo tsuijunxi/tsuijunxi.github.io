@@ -102,11 +102,12 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-mutable-tail.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-stream-flow.png">
+<meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-request-coalescing.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-baseline-ownership.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-pending-timeline.png">
 <meta property="og:image" content="https://tsuijunxi.github.io/markline-principles/assets/zh/07-playback.png">
 <meta property="article:published_time" content="2026-11-18T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-18T16:48:59.786Z">
+<meta property="article:modified_time" content="2026-11-30T15:24:33.305Z">
 <meta property="article:author" content="lingyun">
 <meta property="article:tag" content="C++">
 <meta property="article:tag" content="Markdown">
@@ -525,7 +526,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">字数统计&#58;</span>
                 
                 <span title="字数统计">
-                  4.2k
+                  5.2k
                 </span>
               
 
@@ -541,7 +542,7 @@ mjx-container[display="true"] + br {
                   <span class="post-meta-item-text">阅读时长 &asymp;</span>
                 
                 <span title="阅读时长">
-                  15 mins.
+                  19 mins.
                 </span>
               
             </div>
@@ -580,6 +581,46 @@ mjx-container[display="true"] + br {
 <p>前面的讨论主要围绕一份静态的完整文档。在流式场景中，文本分批到达，语法和布局也随之变化。本篇沿着一条消息的更新过程，介绍增量解析、结果复用、版本发布，以及排版完成后的渐进播放。</p>
 <p>网络每次送来的一段数据称为 chunk，它的边界与 Markdown
 的语法边界并不一致。</p>
+<h2 id="一条消息的四个进度">一条消息的四个进度</h2>
+<p>先把“内容到哪里了”拆开来看。同一时刻，网络可能已经收到第 3
+版源码，后台还在处理它，最新交付的是第 2 版，而屏幕仍在逐步展示第 1
+版。</p>
+<table>
+<thead>
+<tr>
+<th>进度</th>
+<th>这一时刻的示例</th>
+<th>决定什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接收</td>
+<td>V3 累计收到 200 字</td>
+<td>后续构建可以使用哪些输入</td>
+</tr>
+<tr>
+<td>构建</td>
+<td>V2 已完成，V3 正在构建</td>
+<td>哪些版本已经有配套的语义、布局和绘制结果</td>
+</tr>
+<tr>
+<td>发布</td>
+<td>V2 的 150 字输入中，前 120 字允许进入布局，其后是未闭合链接</td>
+<td>这一版文档可以交付哪些内容</td>
+</tr>
+<tr>
+<td>播放</td>
+<td>current 仍是 V1，100 字中已展示 40 字；V2 在 pending 中等待</td>
+<td>屏幕现在开放哪些区域</td>
+</tr>
+</tbody>
+</table>
+<p>字数只为说明相对进度，实际展示边界与版本接续使用源码映射，源码范围按
+UTF-8 字节计数。V2 可以保留全部 150 字源码，而布局只覆盖允许展示的 120
+字；这份文档又不一定立即替换正在播放的 V1。</p>
+<p>所以，<strong>可复用前缀、可发布前缀和已播放范围是三个不同的判断</strong>。可复用前缀决定哪些旧计算仍然适用；可发布前缀决定哪些语法现在适合展示；已播放范围决定已排好内容的出现节奏。网络到达一个
+chunk，不必强迫这三个边界一起前进。</p>
 <h2 id="增量解析">增量解析</h2>
 <p>假设当前收到的内容是：</p>
 <figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="section"># 日志</span></span><br><span class="line"></span><br><span class="line">已经完成的说明。</span><br><span class="line"></span><br><span class="line">正在生成</span><br></pre></td></tr></table></figure>
@@ -604,18 +645,17 @@ MD4C
 
 <p>重新解析后，前面的“接入说明”成为指向 <code>/docs</code>
 的链接。定义追加在末尾，却改变了前面的样式、点击目标，甚至换行。Markline
-遇到这类跨块影响时，会回到全量解析；展示层对引用式链接和图片更保守，统一等待
-<code>finish()</code> 后显示。</p>
+遇到这类跨块影响时，会回到全量解析，更新前文的链接。定义尚未到达时，引用按当前解析结果显示，后面的正文仍可继续出现。</p>
 <p><strong>复用前缀还会核对节点身份、源码范围、结构、属性和源码摘要</strong>。输入被替换、前缀不足，或结构与来源检查未通过时，也会走全量解析。</p>
-<p>这里同时涉及解析与显示。解析层要弄清新定义怎样改变前文，展示层决定什么时候把结果交给用户。即使一轮解析已经得到链接，流式会话仍可能按更保守的展示规则继续等待。两者各有判断条件。</p>
+<p>这里同时涉及解析与显示。解析层要弄清新定义怎样改变前文，展示层决定什么时候把结果交给用户。解析负责更新语法和来源关系；展示层只对部分未完成结构保留等待边界。</p>
 <h2 id="展示时机">展示时机</h2>
-<p>先看一个尚未接收完整的粗体标记：第一批内容是
-<code>**Render</code>，下一批才补上
-<code>Tree**</code>。如果直接展示每一批的解析结果，屏幕上会先出现星号和文字，再变成粗体。表格也有类似情况：标题行先到，分隔线后到，原来像普通段落的内容忽然变成表格。</p>
-<p>因此，一次更新包含三件事：重新解释变化的内容，选出已经确认的部分并发布，再决定这些内容怎样出现在屏幕上。</p>
-<p>开头的粗体在收到 <code>Tree**</code>
-后已经闭合，但所属段落仍可能变化。下一行的 <code>---</code>
-可以把它变成标题，表格分隔行也会改变前一行的类型。因此，当前策略还要等待块边界：</p>
+<p>在聊天界面里，一段回复还没收完，用户就可以先读前几行。对于普通段落、标题和列表项，Markline
+会按当前的解析结果排版并显示，后续文字到了再更新。</p>
+<p>这里需要在首显等待和语义稳定之间取舍。仅凭当前前缀，无法保证后续输入永远不会改变它的解释：一行普通文字后面可能出现标题下划线，引用定义也可能到文末才补齐。若所有可能变化的结构都等到完全确定才展示，一段很长的回答就可能迟迟不出现正文。</p>
+<p>Markline
+选择让可读正文尽早出现，对容易暴露地址或残缺标签的链接、图片等结构设置等待边界。它减少的是特定中间形态的闪烁，并不保证所有
+Markdown 元素首次出现后永远不再改变。</p>
+<p>以分批到达的粗体为例：</p>
 <table>
 <thead>
 <tr>
@@ -626,31 +666,33 @@ MD4C
 <tbody>
 <tr>
 <td><code>**Render</code></td>
-<td>尾段仍在增长，暂缓显示</td>
+<td>按当前解析显示，尚未闭合的星号可能作为文字出现</td>
 </tr>
 <tr>
 <td><code>Tree**</code></td>
-<td>粗体闭合，继续等待段落边界</td>
+<td>更新为粗体 RenderTree</td>
 </tr>
 <tr>
 <td><code>\n\n</code></td>
-<td>空行确认段落结束，发布粗体 RenderTree</td>
+<td>段落结束，后续内容从下一段继续</td>
 </tr>
 <tr>
 <td>输入在第二步结束，调用 <code>finish()</code></td>
-<td>按完整原文发布最终结果</td>
+<td>按完整原文生成最终结果</td>
 </tr>
 </tbody>
 </table>
-<p>不同结构的确认时机有所区别。普通段落和列表项正文通常等待空行或后续结构；<code># 标题</code>
-在所在行结束后可以确认。表格先等表头和分隔行完成，随后按完整源码行推进；围栏代码在开头行完成后进入代码容器，正文也按完整代码行推进。输入结束时，剩余的未闭合标记交给原解析器解释。</p>
-<p>展示范围始终是一段连续的前缀。假设前两段已经确认，第三段含有待定引用，即使第四段已收到，当前仍只显示前两段。其余源码继续保留，待确认后再进入排版。选择、搜索和无障碍也使用这份可见内容。</p>
-<p>宽度变化触发重排时，仍沿用语法确认的展示边界，待定尾部继续等待后续输入或
-<code>finish()</code>。</p>
-<p>这种策略减少了语法反复变化带来的跳动，也增加了首显延迟：一个迟迟没有块边界的长段落，可能等到
-<code>finish()</code>
-才出现。渐进播放接到的同样是通过展示判定的结果。</p>
-<p>这里的等待发生在排版之前，后面介绍的播放等待发生在文档已经构建之后。前者保留尚待解释的源码，后者保留一份已经可以显示的文档。播放速度调整的是后者，语法确认仍随输入和结束信号推进。</p>
+<p>后来的内容仍可能改变前文：<code>标题文字</code> 后面追加
+<code>\n---\n</code>
+会形成标题；表格分隔行到达后，前一行可能从普通文字变成表头。这里接受必要的重新排版，避免长段落一直空等到输入结束。</p>
+<p>有些结构仍适合稍等。未闭合的行内链接或图片会暂缓所属单元，避免图片
+URL 一截一截地闪出来。HTML 图片 <code>&lt;img src="…"&gt;</code>
+也等完整标签到达后展示；如果空行已经结束这段语法，就按普通文字解释。已识别的表格等表头、分隔行完成后展示，数据行和围栏代码正文按完整源码行推进。代码块可以在结束围栏到达前展示。</p>
+<p>引用式链接采用当前语义：先显示
+<code>[接入说明][guide]</code>，定义到达后更新为链接，后续正文持续展示。它会引起前文重排，宿主需要保持历史阅读位置。</p>
+<p>确有等待时，展示范围仍是一段连续前缀，完整原文和语法树保留在解析基线中。选择、搜索和无障碍使用已发布的内容；宽度重排继续沿用这份展示边界。<code>finish()</code>
+解除剩余等待，最终结果与普通构建对齐。</p>
+<p>排版前的语法等待和排版后的播放节奏各有职责。播放器逐步揭示已经构建好的文档，播放步骤可以复用现成的字形与几何，无须重新解析。</p>
 <h2 id="结果复用">结果复用</h2>
 <p>确认展示范围后，构建继续沿用前几篇介绍的流程。复用主要发生在三个层次：</p>
 <table>
@@ -687,15 +729,18 @@ alt="流式文档的构建与发布" decoding="async" loading="lazy"></p>
 <p>这些结果最终组成配套的 RenderSnapshot 和
 RenderPlan。视图收到一份完整文档，局部重绘由第五篇的视窗和脏区机制处理。标题目录、折叠预览与交互位置也随接纳的文档更新。</p>
 <p>例如一个标题从“安装”增长为“安装步骤”，新目录就使用新标题及其锚点；视窗变窄后，同样三行的折叠预览也可能截在不同位置。前文复用的是满足条件的构建结果，目录和预览仍以当前接纳的文档为准。</p>
-<p>还有一种更新可以省下整轮布局。上例中的“正在生成”仍在等待空行时，再收到“的结论”，源码变长，可见前缀却没变。如果字体、样式和资源条件也相容，新文档可以共享原来的只读树与绘制计划。等尾段确认后，再生成包含它的新布局。</p>
+<p>还有一种更新可以省下整轮布局。图片 URL
+尚未闭合时，再收到一段地址，源码变长，可见前缀却没变。如果字体、样式和资源条件也相容，新文档可以共享原来的只读树与绘制计划。图片语法完成后，再生成包含它的新布局。</p>
 <h2 id="请求合并">请求合并</h2>
 <p>假设每隔 20 毫秒收到一段文本，完成一次构建却需要 50
 毫秒，逐个排队就会积压。这些数字仅用于说明。两端都只保留最新的等待构建请求，并根据上一轮耗时做短暂合并。后台正处理累计
 100 字时，等待区先后收到累计 150 字、200 字，就只留下 200
 字那份；其中已经包含此前收到的全部文本。</p>
+<p><img src="/markline-principles/assets/zh/07-request-coalescing.png"
+alt="在途构建与等待请求的合并" decoding="async" loading="lazy"></p>
 <h2 id="版本发布">版本发布</h2>
 <p>已经开始的解析可以继续，完成后再判断能否发布。每次输入更新都有递增的版本号，称为
-<code>revision</code>。假设当前状态如下，文字仅用于示意版本关系，实际显示仍受前面的语法等待规则约束：</p>
+<code>revision</code>。假设当前状态如下，文字用于示意版本关系：</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">版本 9：你好          ← 已显示</span><br><span class="line">版本 10：你好，欢迎   ← 正在构建</span><br></pre></td></tr></table></figure>
 
 <p>此时再收到版本 11，追加和替换有不同的含义：</p>
@@ -744,10 +789,10 @@ alt="文档发布与复用基线" decoding="async" loading="lazy"></p>
 可以在同一份布局上逐步开放显示区域，播放节奏独立于 chunk
 的接收和构建。</p>
 <h3 id="构建与播放">构建与播放</h3>
-<p>同一条消息可能已经收到累计 300 字，最新构建完成的是 200
-字，屏幕却还在播放更早的 100 字版本。播放容器把正在展示的文档记为
+<p>回到开头的四个进度。输入和构建可以领先于屏幕，播放容器把正在展示的文档记为
 <code>current</code>，最新等待播放的文档记为
-<code>pending</code>。pending 已经解析、排版完成。</p>
+<code>pending</code>。pending
+已经解析、排版完成，并通过了对应的发布检查，不是还没处理的 chunk。</p>
 <p>例如，V1 包含累计 100 字，已经展示到第 40 字。这时 V2 的 150
 字文档构建完成，先进入 pending；V1 尚未播完，V3 的 200
 字文档又完成，pending 就改为 V3。V1 播完后切到
@@ -791,6 +836,25 @@ alt="同一份布局在三个播放时刻的可见区域" decoding="async" loadi
 </tbody>
 </table>
 <p>例如三列表格的第二行中，一个单元格折成两行，播放会一起开放三列对应区域，展示这一行的完整高度。控件可能在揭示前就已创建，可见时机仍由播放边界决定。</p>
+<p>下面是两端模拟器的实际录屏，保留了系统状态栏和导航区域。相同的本地
+Markdown 每 400 ms 分批送入 <code>MarklineStream</code>，由
+<code>MarklinePlaybackView</code>
+播放；正文逐步出现，代码和表格按行展示，图片与原生标签整体出现。观察顶部状态，可以看到接收完成后，播放仍在继续。</p>
+<div class="markline-video-pair">
+<div>
+<strong>iOS</strong>
+<video controls playsinline preload="metadata" poster="/markline-principles/assets/screenshots/07-streaming-ios-middle.png" width="320">
+  <source src="/markline-principles/assets/videos/07-streaming-ios.mp4" type="video/mp4">
+</video>
+</div>
+<div>
+<strong>Android</strong>
+<video controls playsinline preload="metadata" poster="/markline-principles/assets/screenshots/07-streaming-android-middle.png" width="320">
+  <source src="/markline-principles/assets/videos/07-streaming-android.mp4" type="video/mp4">
+</video>
+</div>
+</div>
+
 <h3 id="播放控制">播放控制</h3>
 <p>iOS 使用 <code>CADisplayLink</code>，Android 使用
 <code>Choreographer</code>，按实际经过时间累计播放额度，达到下一个文字或整行单元的边界时更新显示区域。回调推进展示，解析和排版仍按输入更新执行。追上最新结果、暂停或离屏时停表，恢复后重新计时。</p>
@@ -799,20 +863,76 @@ alt="同一份布局在三个播放时刻的可见区域" decoding="async" loadi
 <p>Demo
 的外层滚动容器负责跟随高度。用户停在底部时，视窗平滑靠近新底部；向上翻看时暂停跟随。</p>
 <p>播放期间暂时屏蔽内部触摸和普通无障碍子树，只提供已展示文字的静态描述，完成后恢复交互。</p>
-<p>布局变化时，播放范围随新文档重新确定。当前 iOS
-的资源、外观重建可按源码位置接续，宽度变化结束旧布局上的播放；Android
-在重建前先显示最新待播放内容，再接纳新布局。</p>
+<p>布局变化时，播放范围随新文档重新确定。两端的资源、外观重建均按已展示的源码位置接续，保留等待中的流式版本；宽度变化则结束旧布局上的播放。</p>
 <h2 id="验证与性能边界">验证与性能边界</h2>
+<h3 id="用全量构建作对照">用全量构建作对照</h3>
 <p>验证流式结果有一个直接的对照：相同输入与参数下，调用
 <code>finish()</code>
 得到的文字、样式、绘制命令和几何，应与从完整原文一次构建的结果一致。中间版本则按当时已确认的展示前缀比较。</p>
 <p>测试还会改变 chunk
 的切分位置，检查标记、链接、表格和围栏在未完成时的表现，以及追加、替换、取消和失败后的版本关系。构建失败时继续显示上一份文档；增量条件不成立时，则可回退全量解析，成功后照常发布。</p>
-<p>性能可以沿三个阶段观察：解析了多少源码、复用了哪些节点；哪些段落重新整形和断行；快照、索引与绘制计划的整理花了多久。可见内容变化后，即使前文的段落全部命中缓存，后面的组装工作仍可能随文档增长。</p>
+<h3 id="增量要做什么">增量要做什么</h3>
+<p>增量处理不等于只处理新到的
+chunk。假设这次追加只改变了末段，前面的段落仍满足复用条件：</p>
+<div class="post-mermaid"><pre>flowchart TB
+    A[&quot;在最后一段追加文字&quot;] --&gt; P[&quot;前文：检查复用条件&quot;]
+    A --&gt; T[&quot;尾段：旧文字 + 新 chunk&quot;]
+    P --&gt; R[&quot;复用相容结构；排版命中缓存时沿用字形和断行&quot;]
+    T --&gt; N[&quot;重新解析尾段，排版变化的段落&quot;]
+    R --&gt; D[&quot;组装本版快照、索引与绘制计划&quot;]
+    N --&gt; D
+    D --&gt; V[&quot;按可见范围和脏区绘制&quot;]
+    classDef reused fill:#eaf4ec,stroke:#53785c,color:#233c2a
+    classDef rebuilt fill:#fff3e3,stroke:#97622b,color:#352818
+    class P,R reused
+    class T,N rebuilt</pre></div>
+
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>可以省下的工作</th>
+<th>仍然存在的成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>解析</td>
+<td>相容前文不用重新送入 MD4C</td>
+<td>尾块重新解析，累计内容检查、来源与结构校验；必要时全量回退</td>
+</tr>
+<tr>
+<td>布局对象构建</td>
+<td>相容子树不用重新走全部语义转换</td>
+<td>克隆允许复用的结构，更新位置、间距和元信息</td>
+</tr>
+<tr>
+<td>段落排版</td>
+<td>相同条件的段落不再整形和断行</td>
+<td>核对缓存条件，重新排版真正变化的段落</td>
+</tr>
+<tr>
+<td>结果组装</td>
+<td>部分只读字形与片段可以继续持有</td>
+<td>可见内容变化后，快照、索引与绘制计划仍可能需要全局遍历和组装</td>
+</tr>
+<tr>
+<td>绘制与播放</td>
+<td>沿用既定字形，只处理需要的区域</td>
+<td>绘制命令筛选、脏区比较、可见内容绘制与原生附件管理</td>
+</tr>
+</tbody>
+</table>
+<p>一个很长的尾段尤其能说明这个边界。假设前面已有稳定块，尾段每轮增加 m
+字节，却一直没有形成新的顶层块；连续构建时，送去解析的尾部可能依次长为
+m、2m、3m……。这些轮次累计处理的字节数就不再随最终长度线性增长。长列表或大代码块也可能长期处在可变尾部。请求合并能减少实际执行的轮次，但不能把这种输入天然变成“只处理新增字节”。</p>
+<p>因此性能要分开记录解析、对象构建、段落排版，以及快照和计划整理的耗时。解析变快而总耗时变化不大，可能是后面的组装已占主要部分；段落缓存全部命中，也不代表整轮更新没有成本。对比复用开关时，还应固定原文、chunk
+切分、字体、宽度、构建配置与冷暖状态。</p>
 <h2 id="总结">总结</h2>
 <p>流式输入中，后来的文字仍可能改变前面的解析。Markline
 按块寻找可以复用的前文，重新处理变化的尾部；遇到跨块影响情况，回退到全量解析。展示层再等待必要的语法边界，让已经确认的内容进入排版。</p>
-<p>每次发布仍交付一份完整文档，文字、位置和交互信息一起更新。请求合并减少等待中的重复构建，版本检查处理追加、替换和取消的先后关系。平滑播放则在已经排好的布局上推进可见范围，输入与构建照常继续，画面按自己的节奏展开。这套做法减少了重复解析和排版，代价包括语法确认带来的首显等待，以及新版本的快照组装和资源占用。输入结束后，流式结果应与对完整原文一次构建得到的文字、布局和交互一致，这也是整个更新过程的终态。</p>
+<p>每次发布仍交付一份完整文档，文字、位置和交互信息一起更新。请求合并减少等待中的重复构建，版本检查处理追加、替换和取消的先后关系。平滑播放则在已经排好的布局上推进可见范围，输入与构建照常继续，画面按自己的节奏展开。</p>
+<p>这套方案把可复用的计算、允许发布的内容和已经播放的范围分开管理。它能减少重复解析和排版，却仍要承担语法等待、长尾块重解析和完整结果组装的成本。输入结束后，流式结果应与对完整原文一次构建得到的文字、布局和交互一致，这也是整个更新过程的终态。</p>
 
       
     </div>
@@ -873,7 +993,7 @@ alt="同一份布局在三个播放时刻的可见区域" decoding="async" loadi
   <p><span class="copyright-label">本文标题:</span><span class="copyright-value"><a href="/markline-principles/streaming/">Markline 原理（七）：流式渲染</a></span></p>
   <p><span class="copyright-label">文章作者:</span><span class="copyright-value"><a href="/" title="访问 lingyun 的个人博客">lingyun</a></span></p>
   <p><span class="copyright-label">发布时间:</span><span class="copyright-value">2026年11月19日 - 00:11</span></p>
-  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月19日 - 00:11</span></p>
+  <p><span class="copyright-label">最后更新:</span><span class="copyright-value">2026年11月30日 - 23:11</span></p>
   <p><span class="copyright-label">原始链接:</span><span class="copyright-value"><a href="/markline-principles/streaming/" title="Markline 原理（七）：流式渲染">https://tsuijunxi.github.io/markline-principles/streaming/</a>
     <button type="button" class="copy-path" data-copy-text="https://tsuijunxi.github.io/markline-principles/streaming/" data-copy-success="复制成功" title="点击复制文章链接" aria-label="复制文章链接"><i class="fa fa-clipboard" aria-hidden="true"></i></button></span>
   </p>
@@ -1108,7 +1228,7 @@ alt="同一份布局在三个播放时刻的可见区域" decoding="async" loadi
             
 
             
-              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%83%8C%E6%99%AF"><span class="nav-number">1.</span> <span class="nav-text">背景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%A2%9E%E9%87%8F%E8%A7%A3%E6%9E%90"><span class="nav-number">2.</span> <span class="nav-text">增量解析</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%B1%95%E7%A4%BA%E6%97%B6%E6%9C%BA"><span class="nav-number">3.</span> <span class="nav-text">展示时机</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%BB%93%E6%9E%9C%E5%A4%8D%E7%94%A8"><span class="nav-number">4.</span> <span class="nav-text">结果复用</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%AF%B7%E6%B1%82%E5%90%88%E5%B9%B6"><span class="nav-number">5.</span> <span class="nav-text">请求合并</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%89%88%E6%9C%AC%E5%8F%91%E5%B8%83"><span class="nav-number">6.</span> <span class="nav-text">版本发布</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%A4%8D%E7%94%A8%E5%9F%BA%E7%BA%BF"><span class="nav-number">7.</span> <span class="nav-text">复用基线</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%B5%81%E5%BC%8F%E6%B8%B2%E6%9F%93"><span class="nav-number">8.</span> <span class="nav-text">流式渲染</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%9E%84%E5%BB%BA%E4%B8%8E%E6%92%AD%E6%94%BE"><span class="nav-number">8.1.</span> <span class="nav-text">构建与播放</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%B8%90%E8%BF%9B%E6%B8%B2%E6%9F%93"><span class="nav-number">8.2.</span> <span class="nav-text">渐进渲染</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%92%AD%E6%94%BE%E6%8E%A7%E5%88%B6"><span class="nav-number">8.3.</span> <span class="nav-text">播放控制</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%AA%8C%E8%AF%81%E4%B8%8E%E6%80%A7%E8%83%BD%E8%BE%B9%E7%95%8C"><span class="nav-number">9.</span> <span class="nav-text">验证与性能边界</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">10.</span> <span class="nav-text">总结</span></a></li></ol></div>
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%83%8C%E6%99%AF"><span class="nav-number">1.</span> <span class="nav-text">背景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E6%9D%A1%E6%B6%88%E6%81%AF%E7%9A%84%E5%9B%9B%E4%B8%AA%E8%BF%9B%E5%BA%A6"><span class="nav-number">2.</span> <span class="nav-text">一条消息的四个进度</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%A2%9E%E9%87%8F%E8%A7%A3%E6%9E%90"><span class="nav-number">3.</span> <span class="nav-text">增量解析</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%B1%95%E7%A4%BA%E6%97%B6%E6%9C%BA"><span class="nav-number">4.</span> <span class="nav-text">展示时机</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%BB%93%E6%9E%9C%E5%A4%8D%E7%94%A8"><span class="nav-number">5.</span> <span class="nav-text">结果复用</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%AF%B7%E6%B1%82%E5%90%88%E5%B9%B6"><span class="nav-number">6.</span> <span class="nav-text">请求合并</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%89%88%E6%9C%AC%E5%8F%91%E5%B8%83"><span class="nav-number">7.</span> <span class="nav-text">版本发布</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%A4%8D%E7%94%A8%E5%9F%BA%E7%BA%BF"><span class="nav-number">8.</span> <span class="nav-text">复用基线</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%B5%81%E5%BC%8F%E6%B8%B2%E6%9F%93"><span class="nav-number">9.</span> <span class="nav-text">流式渲染</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%9E%84%E5%BB%BA%E4%B8%8E%E6%92%AD%E6%94%BE"><span class="nav-number">9.1.</span> <span class="nav-text">构建与播放</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%B8%90%E8%BF%9B%E6%B8%B2%E6%9F%93"><span class="nav-number">9.2.</span> <span class="nav-text">渐进渲染</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%92%AD%E6%94%BE%E6%8E%A7%E5%88%B6"><span class="nav-number">9.3.</span> <span class="nav-text">播放控制</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%AA%8C%E8%AF%81%E4%B8%8E%E6%80%A7%E8%83%BD%E8%BE%B9%E7%95%8C"><span class="nav-number">10.</span> <span class="nav-text">验证与性能边界</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%94%A8%E5%85%A8%E9%87%8F%E6%9E%84%E5%BB%BA%E4%BD%9C%E5%AF%B9%E7%85%A7"><span class="nav-number">10.1.</span> <span class="nav-text">用全量构建作对照</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%A2%9E%E9%87%8F%E8%A6%81%E5%81%9A%E4%BB%80%E4%B9%88"><span class="nav-number">10.2.</span> <span class="nav-text">增量要做什么</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">11.</span> <span class="nav-text">总结</span></a></li></ol></div>
             
 
           </div>
@@ -1143,7 +1263,7 @@ alt="同一份布局在三个播放时刻的可见区域" decoding="async" loadi
     
       <span class="post-meta-item-text">Site words total count&#58;</span>
     
-    <span title="Site words total count">160k</span>
+    <span title="Site words total count">163k</span>
 
   <div class="powered-by" id="site-visit-stats">
     <i class="fa fa-user-md"></i>
@@ -1378,5 +1498,5 @@ alt="同一份布局在三个播放时刻的可见区域" decoding="async" loadi
 
   
 
-</body>
+<script defer src="/plugins/mermaid/mermaid-11.17.2.min.js"></script><script defer src="/plugins/mermaid/render.js"></script></body>
 </html>
